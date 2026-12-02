@@ -17,8 +17,8 @@ production requests still succeeded, and the same authoritative Deployment UID
 remained 2/2 Ready. The first rehearsal
 `results/csc-faculty-cloud-rehearsal-dfbad6767d/` preserves the diagnosed reused
 port-forward failure (90/90 measured timeouts); the recorded run used one owned
-short-lived tunnel per attempt. The operator run card is
-`research/operational/FACULTY_DEMO_RUN_CARD_20261202.md`.
+short-lived tunnel per attempt. The interactive Decision Studio is the current
+presentation entry point; these archives remain the source of external-run evidence.
 
 This is an external single-node implementation observation, not a multi-node
 resilience, production SLA, physical cloud-scaling, or calibrated-advice claim.

@@ -763,7 +763,10 @@ def run(mode, fault=False, context=None, image=None):
     print(out)
 
 
-def cloud_run(scenario, context, image, live_request_id=None):
+def cloud_run(scenario, context, image, live_request_id=None, progress=None):
+    def report(stage, **details):
+        if progress is not None:
+            progress(stage, details)
     if scenario not in SCENARIOS:
         raise ValueError('unknown cloud scenario')
     if (scenario == 'live') != (live_request_id is not None):
@@ -772,6 +775,7 @@ def cloud_run(scenario, context, image, live_request_id=None):
         from csc.cloud_pilot import validate_work
         validate_work({'request_id': live_request_id, 'payload': 'faculty-live-request', 'iterations': 1})
 
+    report('VALIDATING_FROZEN_TARGET', context=context, image=image)
     # Frozen inputs are checked before any Kubernetes mutation.
     spec = load_spec()
     _fixed(context, spec['cluster']['context'], 'cloud context')
@@ -796,20 +800,29 @@ def cloud_run(scenario, context, image, live_request_id=None):
     comparison = {}
     try:
         artifacts['environment.json'] = cloud_environment(kube, context, image, spec)
+        report('ENVIRONMENT_CAPTURED', namespace=CLOUD_NAMESPACE)
         authoritative = ensure_authoritative(kube, image, spec['workload']['production_replicas'])
+        report('AUTHORITATIVE_SERVICE_READY', service=AUTHORITATIVE,
+               replicas=spec['workload']['production_replicas'])
         artifacts['authoritative.json'] = authoritative
         cluster(context, image)  # Create/validate the isolated, credential-free worker namespace.
+        report('SHADOW_NAMESPACE_READY', namespace=NAMESPACE)
 
         before_id = live_request_id if scenario == 'live' else f'{run_id}-before'
         before_request = {'request_id': before_id, 'payload': f'{run_id}:authoritative:before', 'iterations': 1}
         before = service_probe(kube, CLOUD_NAMESPACE, AUTHORITATIVE, before_request, run_id,
                                spec['workload']['production_replicas'])
         artifacts['service-before.json'] = before
+        report('PRODUCTION_REQUEST_CONFIRMED', decision_id=run_id)
 
         prepared = csc_demo.prepare(run_id)
         artifacts['prepared.json'] = prepared
         requests = [request for request in prepared['worker_requests']
                     if request['branch']['role'] != 'PRODUCTION']
+        report('ANCHOR_CAPTURED', anchor_id=prepared['anchor']['snapshot_id'],
+               branches=[{'branch_id': request['branch']['branch_id'],
+                          'role': request['branch']['role'], 'action': request['branch']['action']}
+                         for request in requests])
         runner_data = {'branches': [], 'events': [],
                        'infrastructure': {'jobs': [], 'pods': [], 'events': []}}
         by_id = {}
@@ -820,10 +833,14 @@ def cloud_run(scenario, context, image, live_request_id=None):
                                             'action': branch['action'], 'status': 'Created',
                                             'namespace': NAMESPACE, 'job': name})
             runner_data['events'].append({'at': now(), 'branch_id': branch['branch_id'], 'status': 'Created'})
+            report('SHADOW_JOB_RUNNING', branch_id=branch['branch_id'], role=branch['role'],
+                   action=branch['action'], job=name, kubernetes_run_id=run_id)
             if scenario == 'fault' and index == len(requests) - 1:
                 request = dict(request, fault='crash')
             result = kube_worker(name, run_id, request, runner_data, out, context, image)
             by_id[branch['branch_id']] = result
+            report('SHADOW_JOB_FINISHED', branch_id=branch['branch_id'], role=branch['role'],
+                   action=branch['action'], job=name, status='COMPLETED' if result is not None else 'FAILED')
         worker_results = {'branches': by_id, 'runtime': runner_data}
         artifacts['worker-results.json'] = worker_results
 
@@ -836,6 +853,7 @@ def cloud_run(scenario, context, image, live_request_id=None):
             if scenario != 'fault' or 'missing worker evidence' not in str(exc):
                 raise
         artifacts['comparison.json'] = comparison
+        report('COMPARISON_COMPLETE', status=comparison['status'])
 
         if scenario in REFERENCE_SCENARIOS:
             reference = reference_trials(kube, image, spec, workload)
@@ -860,6 +878,7 @@ def cloud_run(scenario, context, image, live_request_id=None):
                     authoritative_after_uid=final_authoritative['deployment']['metadata']['uid'],
                     reference_status=reference.get('status'), comparison_status=comparison.get('status'))
         status = 'passed'
+        report('PRODUCTION_CONTINUITY_CONFIRMED', service=AUTHORITATIVE)
     except Exception as exc:
         failure = {'class': type(exc).__name__, 'reason': str(exc)}
         demo.update(status='failed', finished_at=now(), failure=failure)
