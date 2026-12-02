@@ -1,0 +1,12 @@
+{
+  "analysis": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-analysis-20261111T134030-32c9aaf7",
+  "analysis_manifest_sha256": "01f4ae78e7b51b7a64e74bb39d173197b1a98bdd6051e152f60c65f235160a30",
+  "exporter_sha256": "68449f65b4b4e9e29f2c79c9684f1bcd9da297333f36a54dd9bc761db246197f",
+  "paper_asset_sha256": {
+    "figures/fig6_sumo_reference.pdf": "4d457d56816a9af7deda4ebb00d13c540a1bfd0f282bc1733450996f04185023",
+    "figures/fig6_sumo_reference.png": "991313202ec255fa454edea813e2d936becbe8287f5054b1c196c183a835f393",
+    "o5_conditions_table.tex": "c61804b4d5235ab7bfb2605c2673b46c044e3ebd065aa3cb45627ac1d0218b02",
+    "o5_modes_table.tex": "b5b7f1a0c87deb6c44eec518cc8a7c11b30df38cbb569ac88192da80e3a4ea87",
+    "o5_results_table.tex": "d37c32a509345a54da0b8ecfc6a21a291e714dc943a31089f6da3d677da775aa"
+  }
+}

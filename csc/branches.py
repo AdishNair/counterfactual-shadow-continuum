@@ -18,11 +18,15 @@ from .safety import VirtualActuator
 from .sync import InputSynchronizationLayer
 from .world import ShadowWorldModel, domain_metrics
 from .executor import BoundedExecutor, ExecutorCapacityError
+from . import domains
 from concurrent.futures import Future
 
 
 class MultiBranchScheduler:
     def decide(self, state, config, epoch):
+        if config.domain_id == domains.CLOUD:
+            from .cloud_domain import decide
+            return "replicas-2" if config.production_policy == "fixed" else decide(state)
         if config.production_policy == "fixed":
             return "BALANCED"
         ns, ew = state.queue_ns, state.queue_ew
@@ -32,6 +36,11 @@ class MultiBranchScheduler:
         return "NS_GREEN" if ns >= ew else "EW_GREEN"
 
     def plan(self, anchor, config, experiment_id, epoch, production_action):
+        metadata = json.loads(anchor.payload)
+        if metadata.get("domain_id", domains.TRAFFIC) != config.domain_id:
+            raise ValueError("domain identity mismatch")
+        if production_action not in domains.actions(config.domain_id):
+            raise ValueError("invalid production action")
         state = anchor.hydrate()
         start = state.input_sequence_watermark + 1
         roles = [("PRODUCTION", production_action)]
@@ -41,11 +50,11 @@ class MultiBranchScheduler:
         if config.shadow_count or config.mirror_count:
             for _ in range(min(config.mirror_count, slots)):
                 roles.append(("MIRROR", production_action))
-            alternatives = [a for a in ACTIONS if a != production_action]
+            alternatives = [a for a in domains.actions(config.domain_id) if a != production_action]
             for action in alternatives[:min(config.shadow_count, max(0, slots - len(roles) + 1))]:
                 roles.append(("SHADOW", action))
         return [Branch(f"J1-{epoch}-{role}-{i}", experiment_id, epoch, role, action,
-                       anchor.snapshot_id, start, start + config.horizon_ticks - 1)
+                       anchor.snapshot_id, start, start + config.horizon_ticks - 1, config.domain_id)
                 for i, (role, action) in enumerate(roles)]
 
 
@@ -54,7 +63,7 @@ def outcome(branch, anchor, state, trace, sync, runtime, status="REPORTED", fail
             "provenance": "REALISED" if branch.role == "PRODUCTION" else "ESTIMATED",
             "observation_window": [branch.start_sequence, branch.end_sequence],
             "anchor_hash": anchor.snapshot_id, "initial_state_hash": anchor.snapshot_id,
-            "final_state": asdict(state), "trace": trace, "metrics": domain_metrics(trace),
+            "final_state": asdict(state), "trace": trace, "metrics": domains.metrics(branch.domain_id, trace),
             "runtime": runtime, "synchronization": sync, "status": status,
             "failure_flags": failure_flags or [], "virtual_actuations": vab or []}
 
@@ -72,6 +81,8 @@ def execute_shadow(request):
     if metadata["experiment_id"] != branch.experiment_id or metadata["epoch"] != branch.epoch:
         raise ValueError("anchor identity mismatch")
     config = Config(**request["config"]).validate()
+    if branch.domain_id != config.domain_id or metadata.get("domain_id", domains.TRAFFIC) != config.domain_id:
+        raise ValueError("domain identity mismatch")
     state = anchor.hydrate()
     if branch.start_sequence != state.input_sequence_watermark + 1 or branch.end_sequence - branch.start_sequence + 1 != config.horizon_ticks:
         raise ValueError("anchor/window mismatch")
@@ -90,10 +101,18 @@ def execute_shadow(request):
         raise RuntimeError("injected branch crash")
     if fault == "timeout":
         time.sleep(config.shadow_timeout_s * 3)
-    events = [Event(**e) for e in request["events"]]
+    events = [domains.decode_event(config.domain_id, e) for e in request["events"]]
     delivered, sync = InputSynchronizationLayer().deliver(events, branch, config.synchronization_enabled,
                                                          fault, config.shadow_delay_s)
-    world, actuator, trace = ShadowWorldModel(state, config), VirtualActuator(branch, config.horizon_ticks), []
+    if config.domain_id == domains.CLOUD:
+        from .cloud_domain import CloudModel
+        world = CloudModel(state, config)
+    elif config.domain_id == domains.SUMO:
+        from .sumo_interventions import InterventionModel
+        world = InterventionModel(state, config)
+    else:
+        world = ShadowWorldModel(state, config)
+    actuator, trace = VirtualActuator(branch, config.horizon_ticks), []
     for tick, event in enumerate(delivered):
         if fault == "model_error" and tick == 1:
             raise RuntimeError("injected model failure")
@@ -125,7 +144,8 @@ class BranchManager:
     def __init__(self, config):
         self.config = config
         self.pool = BoundedExecutor(max(1, config.max_shadow_slots), config.max_pending_shadow_tasks,
-                                    config.max_pending_shadow_bytes)
+                                    config.max_pending_shadow_bytes,
+                                    order="edf" if config.admission_policy == "edf" else "fifo")
         self.ledger = {}
         self.worker_lock = threading.Lock()
         self.workers = set()
@@ -139,6 +159,7 @@ class BranchManager:
         self.closing = threading.Event()
         self.quarantined_workers = set()
         self.constructing_workers = 0
+        self.initializing_workers = set()
         self.cleanup_errors = deque(maxlen=config.retention_completed_epochs)
         if config.worker_mode == "warm" and config.max_shadow_slots:
             try:
@@ -151,7 +172,7 @@ class BranchManager:
     def _new_worker(self):
         from .warm import WarmProcess
         with self.worker_lock:
-            if self.closing.is_set() or len(self.workers) + self.constructing_workers >= self.config.max_shadow_slots:
+            if self.closing.is_set() or len(self.workers) + self.constructing_workers - len(self.initializing_workers) >= self.config.max_shadow_slots:
                 raise RuntimeError("worker pool closing or unresolved capacity")
             self.constructing_workers += 1
         holder = []
@@ -160,6 +181,7 @@ class BranchManager:
             with self.worker_lock:
                 self.workers.add(worker)
                 self.worker_launches += 1
+                self.initializing_workers.add(worker)
             if self.closing.is_set():
                 worker.abort()
                 raise RuntimeError("worker created during shutdown")
@@ -178,6 +200,7 @@ class BranchManager:
             raise
         finally:
             with self.worker_lock:
+                self.initializing_workers.difference_update(holder)
                 self.constructing_workers -= 1
 
     def _discard_worker(self, worker):
@@ -248,6 +271,8 @@ class BranchManager:
         if not isinstance(result, dict) or len(canonical(result)) > self.config.max_result_bytes:
             raise ValueError("worker body/schema bound")
         branch = request["branch"]
+        if branch.get("domain_id", domains.TRAFFIC) != self.config.domain_id:
+            raise ValueError("worker domain mismatch")
         if any(result.get(key) != value for key, value in branch.items()):
             raise ValueError("worker identity mismatch")
         if result.get("provenance") != "ESTIMATED" or result.get("schema_version") != 1:
@@ -262,14 +287,12 @@ class BranchManager:
         metrics, trace = result.get("metrics"), result.get("trace")
         if not isinstance(metrics, dict) or not isinstance(trace, list) or len(trace) > self.config.horizon_ticks:
             raise ValueError("worker metrics/trace schema")
-        keys = ("mean_queue", "waiting_vehicle_ticks", "phase_switches", "throughput", "final_queue")
-        if any(type(metrics.get(k)) not in (int, float) or not math.isfinite(metrics[k]) or metrics[k] < 0 for k in keys):
-            raise ValueError("worker numeric metrics")
+        domains.validate_observation(self.config.domain_id, metrics, trace)
+        if self.config.domain_id == domains.TRAFFIC and (type(metrics.get("final_queue")) not in (int, float) or
+                not math.isfinite(metrics["final_queue"]) or metrics["final_queue"] < 0):
+            raise ValueError("worker final queue metric")
         utility(metrics, self.config)
-        if any(not isinstance(row, dict) or any(type(row.get(k)) not in (int, float) or not math.isfinite(row[k]) or row[k] < 0
-                                               for k in ("queue_ns", "queue_ew")) for row in trace):
-            raise ValueError("worker numeric trace")
-        State(**result["final_state"]).validate()
+        domains.decode_state(self.config.domain_id, result["final_state"])
         synchronization = result.get("synchronization")
         runtime = result.get("runtime")
         if not isinstance(synchronization, dict) or not isinstance(runtime, dict):
@@ -310,7 +333,7 @@ class BranchManager:
                 type(runtime["process_cpu_s"]) not in (int, float) or
                 not math.isfinite(runtime["process_cpu_s"]) or runtime["process_cpu_s"] < 0):
             raise ValueError("worker process CPU schema")
-        if branch["role"] == "MIRROR":
+        if branch["role"] == "MIRROR" and self.config.domain_id == domains.TRAFFIC:
             # Production queues are nonnegative. This conservative envelope bounds
             # every possible production-minus-mirror vector for this input window.
             state = Anchor.from_envelope(request["anchor"]).hydrate()
@@ -329,7 +352,7 @@ class BranchManager:
         if not isinstance(actuations, list) or len(actuations) > self.config.horizon_ticks:
             raise ValueError("worker actuation schema")
 
-    def launch(self, branches, anchor, events):
+    def launch(self, branches, anchor, events, deadline_monotonic_s=None):
         futures = []
         for index, branch in enumerate(branches):
             self.ledger[branch.branch_id] = "BOUND"
@@ -350,7 +373,7 @@ class BranchManager:
                 continue  # No oversized serialized assignment enters physical queue.
             try:
                 future = self.pool.submit(self._execute, request, index, submitted,
-                                          _resident_bytes=assignment_bytes)
+                                          _resident_bytes=assignment_bytes, _deadline=deadline_monotonic_s)
                 future._csc_admitted = True
                 future._csc_assignment_bytes = assignment_bytes
             except ExecutorCapacityError as exc:

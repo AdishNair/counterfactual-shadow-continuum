@@ -19,7 +19,7 @@ def render(output):
            ylabel="Complete evidence (%)", xlabel="Added delay per assignment")
     ax.grid(axis="y", alpha=.25)
     for index, value in enumerate(data):
-        offset = (10, -17) if index == 0 else ((-10, 9) if index == len(data)-1 else (0, 9))
+        offset = (25, -2) if index == 0 else ((-10, 9) if index == len(data)-1 else (0, 9))
         ax.annotate(f"{value:.2f}%", (index, value), xytext=offset,
                     textcoords="offset points", ha="left" if index == 0 else "center")
     fig.tight_layout()

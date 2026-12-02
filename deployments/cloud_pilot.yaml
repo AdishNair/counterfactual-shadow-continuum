@@ -1,0 +1,660 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "name": "csc-cloud-pilot"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "csc-pilot-workload",
+        "namespace": "csc-cloud-pilot"
+      },
+      "automountServiceAccountToken": false
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "csc-pilot-coordinator",
+        "namespace": "csc-cloud-pilot"
+      },
+      "automountServiceAccountToken": false
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "csc-pilot-production",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "replicas": 2,
+        "selector": {
+          "matchLabels": {
+            "app": "csc-pilot-production"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "csc-pilot-production",
+              "role": "workload",
+              "branch": "production"
+            }
+          },
+          "spec": {
+            "serviceAccountName": "csc-pilot-workload",
+            "automountServiceAccountToken": false,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "desktop-worker"
+            },
+            "containers": [
+              {
+                "name": "workload",
+                "image": "csc-cloud-pilot@sha256:89e730490850154832e4879f0b482f73f591fdf46fddb9d006b8a01944d35d1b",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "python",
+                  "-m",
+                  "csc.cloud_pilot"
+                ],
+                "env": [
+                  {
+                    "name": "CSC_PILOT_BRANCH",
+                    "value": "production"
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8090
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "runAsGroup": 10001,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "128Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8090
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 2,
+                  "timeoutSeconds": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "csc-pilot-production",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "selector": {
+          "app": "csc-pilot-production"
+        },
+        "ports": [
+          {
+            "port": 8090,
+            "targetPort": 8090,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "csc-pilot-mirror",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "replicas": 2,
+        "selector": {
+          "matchLabels": {
+            "app": "csc-pilot-mirror"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "csc-pilot-mirror",
+              "role": "workload",
+              "branch": "mirror"
+            }
+          },
+          "spec": {
+            "serviceAccountName": "csc-pilot-workload",
+            "automountServiceAccountToken": false,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "desktop-worker2"
+            },
+            "containers": [
+              {
+                "name": "workload",
+                "image": "csc-cloud-pilot@sha256:89e730490850154832e4879f0b482f73f591fdf46fddb9d006b8a01944d35d1b",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "python",
+                  "-m",
+                  "csc.cloud_pilot"
+                ],
+                "env": [
+                  {
+                    "name": "CSC_PILOT_BRANCH",
+                    "value": "mirror"
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8090
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "runAsGroup": 10001,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "128Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8090
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 2,
+                  "timeoutSeconds": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "csc-pilot-mirror",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "selector": {
+          "app": "csc-pilot-mirror"
+        },
+        "ports": [
+          {
+            "port": 8090,
+            "targetPort": 8090,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "csc-pilot-alternative-low",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "csc-pilot-alternative-low"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "csc-pilot-alternative-low",
+              "role": "workload",
+              "branch": "alternative-low"
+            }
+          },
+          "spec": {
+            "serviceAccountName": "csc-pilot-workload",
+            "automountServiceAccountToken": false,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "desktop-worker2"
+            },
+            "containers": [
+              {
+                "name": "workload",
+                "image": "csc-cloud-pilot@sha256:89e730490850154832e4879f0b482f73f591fdf46fddb9d006b8a01944d35d1b",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "python",
+                  "-m",
+                  "csc.cloud_pilot"
+                ],
+                "env": [
+                  {
+                    "name": "CSC_PILOT_BRANCH",
+                    "value": "alternative-low"
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8090
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "runAsGroup": 10001,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "128Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8090
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 2,
+                  "timeoutSeconds": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "csc-pilot-alternative-low",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "selector": {
+          "app": "csc-pilot-alternative-low"
+        },
+        "ports": [
+          {
+            "port": 8090,
+            "targetPort": 8090,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "csc-pilot-alternative-high",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "replicas": 3,
+        "selector": {
+          "matchLabels": {
+            "app": "csc-pilot-alternative-high"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "csc-pilot-alternative-high",
+              "role": "workload",
+              "branch": "alternative-high"
+            }
+          },
+          "spec": {
+            "serviceAccountName": "csc-pilot-workload",
+            "automountServiceAccountToken": false,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "desktop-worker2"
+            },
+            "containers": [
+              {
+                "name": "workload",
+                "image": "csc-cloud-pilot@sha256:89e730490850154832e4879f0b482f73f591fdf46fddb9d006b8a01944d35d1b",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "python",
+                  "-m",
+                  "csc.cloud_pilot"
+                ],
+                "env": [
+                  {
+                    "name": "CSC_PILOT_BRANCH",
+                    "value": "alternative-high"
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8090
+                  }
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "runAsGroup": 10001,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "128Mi"
+                  }
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 8090
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 2,
+                  "timeoutSeconds": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "csc-pilot-alternative-high",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "selector": {
+          "app": "csc-pilot-alternative-high"
+        },
+        "ports": [
+          {
+            "port": 8090,
+            "targetPort": 8090,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "batch/v1",
+      "kind": "Job",
+      "metadata": {
+        "name": "csc-pilot-coordinator",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "activeDeadlineSeconds": 120,
+        "backoffLimit": 0,
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "csc-pilot-coordinator",
+              "role": "coordinator"
+            }
+          },
+          "spec": {
+            "restartPolicy": "Never",
+            "serviceAccountName": "csc-pilot-coordinator",
+            "automountServiceAccountToken": false,
+            "nodeSelector": {
+              "kubernetes.io/hostname": "desktop-control-plane"
+            },
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "coordinator",
+                "image": "csc-cloud-pilot@sha256:89e730490850154832e4879f0b482f73f591fdf46fddb9d006b8a01944d35d1b",
+                "imagePullPolicy": "Never",
+                "command": [
+                  "python",
+                  "-m",
+                  "csc.cloud_pilot_coordinator",
+                  "--requests",
+                  "30",
+                  "--iterations",
+                  "20000",
+                  "--timeout",
+                  "5"
+                ],
+                "securityContext": {
+                  "runAsNonRoot": true,
+                  "runAsUser": 10001,
+                  "runAsGroup": 10001,
+                  "readOnlyRootFilesystem": true,
+                  "allowPrivilegeEscalation": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  },
+                  "seccompProfile": {
+                    "type": "RuntimeDefault"
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "cpu": "500m",
+                    "memory": "128Mi"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "default-deny",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "podSelector": {},
+        "policyTypes": [
+          "Ingress",
+          "Egress"
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "workload-from-coordinator",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "role": "workload"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "role": "coordinator"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8090
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "coordinator-egress",
+        "namespace": "csc-cloud-pilot"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "role": "coordinator"
+          }
+        },
+        "policyTypes": [
+          "Egress"
+        ],
+        "egress": [
+          {
+            "to": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "role": "workload"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8090
+              }
+            ]
+          },
+          {
+            "to": [
+              {
+                "namespaceSelector": {
+                  "matchLabels": {
+                    "kubernetes.io/metadata.name": "kube-system"
+                  }
+                },
+                "podSelector": {
+                  "matchLabels": {
+                    "k8s-app": "kube-dns"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "UDP",
+                "port": 53
+              },
+              {
+                "protocol": "TCP",
+                "port": 53
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

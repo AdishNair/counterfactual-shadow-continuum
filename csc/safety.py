@@ -11,15 +11,20 @@ import threading
 import time
 
 from .contracts import ACTIONS, canonical
+from . import domains
 
 
 class TokenIssuer:
-    def __init__(self):
-        self._key = secrets.token_bytes(32)
+    def __init__(self, key=None, domain_id=domains.TRAFFIC):
+        self.domain_id = domain_id
+        domains.actions(domain_id)
+        if key is not None and (not isinstance(key, bytes) or len(key) < 32):
+            raise ValueError("signing key must be at least 32 bytes")
+        self._key = key if key is not None else secrets.token_bytes(32)
 
     def issue(self, branch, expires):
         claims = {"branch_id": branch.branch_id, "experiment_id": branch.experiment_id,
-                  "epoch": branch.epoch, "role": branch.role, "site_id": "J1",
+                  "epoch": branch.epoch, "role": branch.role, "site_id": domains.site(self.domain_id),
                   "action": branch.action, "exp": expires, "nonce": secrets.token_hex(16)}
         payload = canonical(claims)
         return payload.hex() + "." + hmac.new(self._key, payload, hashlib.sha256).hexdigest()
@@ -63,12 +68,12 @@ class ActuatorGateway:
                 if claims.get("role") != "PRODUCTION":
                     raise PermissionError("role denied")
                 if (claims.get("epoch") != self.current_epoch or
-                    claims.get("experiment_id") != self.experiment_id or claims.get("site_id") != "J1" or
+                    claims.get("experiment_id") != self.experiment_id or claims.get("site_id") != domains.site(self.issuer.domain_id) or
                     claims.get("branch_id") != self.owner):
                     raise PermissionError("identity/epoch mismatch")
                 if type(claims.get("exp")) not in (float, int) or not time.time() < claims["exp"]:
                     raise PermissionError("expired token")
-                if action not in ACTIONS or action != claims.get("action"):
+                if action not in domains.actions(self.issuer.domain_id) or action != claims.get("action"):
                     raise PermissionError("invalid or unbound action")
                 if self._claimed:
                     raise PermissionError("epoch already actuated")
@@ -94,7 +99,7 @@ class VirtualActuator:
         self.branch, self.limit, self.entries = branch, limit, []
 
     def actuate(self, action, sequence):
-        if action not in ACTIONS or len(self.entries) >= self.limit:
+        if action not in domains.actions(self.branch.domain_id) or len(self.entries) >= self.limit:
             raise ValueError("invalid virtual action or buffer overflow")
         self.entries.append({"experiment_id": self.branch.experiment_id,
                              "branch_id": self.branch.branch_id, "role": self.branch.role,

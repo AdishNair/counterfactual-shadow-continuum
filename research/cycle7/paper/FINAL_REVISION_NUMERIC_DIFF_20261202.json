@@ -1,0 +1,57 @@
+{
+  "status": "verified_from_immutable_reports_and_cloud_archives",
+  "independent_episodes": 24,
+  "independent_windows": 72,
+  "primary_regret_reduction_vehicles_per_window": 0.5486111111111115,
+  "primary_episode_stratified_bootstrap_ci95": [0.263888888888889, 0.852777777777778],
+  "ordinary": {
+    "baseline_regret": 0.5895833333333335,
+    "improved_regret": 0.30208333333333354,
+    "baseline_differential_mae": 2.3282222222222244,
+    "improved_differential_mae": 1.8156670138888864,
+    "baseline_pairwise_accuracy": 0.8861111111111111,
+    "improved_pairwise_accuracy": 0.925,
+    "advised": 12,
+    "eligible": 36,
+    "harmful": 1,
+    "mean_gain_per_eligible_window": 1.0416666666666665
+  },
+  "shifted": {
+    "baseline_regret": 1.0284722222222222,
+    "improved_regret": 0.21874999999999914,
+    "baseline_differential_mae": 3.2107065972222286,
+    "improved_differential_mae": 1.8429059027777763,
+    "baseline_pairwise_accuracy": 0.8105849582172702,
+    "improved_pairwise_accuracy": 0.9192200557103064,
+    "advised": 6,
+    "eligible": 36,
+    "harmful": 0,
+    "mean_gain_per_eligible_window": 0.6243055555555556
+  },
+  "cloud_recorded_normal": {
+    "archive": "results/csc-faculty-cloud-normal-d163bff43b",
+    "successful_attempts_by_configured_replicas": {"1": "30/30", "2": "30/30", "3": "30/30"},
+    "p95_ms_by_configured_replicas": {"1": 573.0390999997326, "2": 517.0789000003424, "3": 538.0293999987771},
+    "authoritative_ready_replicas_before_after": [2, 2],
+    "scaling_inference_valid": false,
+    "scaling_inference_limitation": "service port-forward selected one backend pod"
+  },
+  "cloud_recorded_fault": {
+    "archive": "results/csc-faculty-cloud-fault-15bde1363f",
+    "missing_worker_results": 1,
+    "comparison_status": "REFUSED",
+    "comparison_error": "missing worker evidence",
+    "advice": "ABSTAIN",
+    "authoritative_ready_replicas_before_after": [2, 2]
+  },
+  "cloud_direct_ranking_followup": {
+    "archive": "results/csc-cloud-replica-ranking-1af311d5f7",
+    "source_protocol": "research/operational/cloud-replica-ranking-protocol-20261202-v1.json",
+    "attempts_by_configured_replicas": {"1": "30/30", "2": "30/30", "3": "30/30"},
+    "distinct_backends_by_configured_replicas": {"1": 1, "2": 2, "3": 3},
+    "model_best_action": "replicas-3",
+    "measured_cost_aware_best_action": "replicas-1",
+    "top_action_agreement": false,
+    "interpretation": "one bounded negative cloud-model observation; not a calibrated error rate or scaling conclusion"
+  }
+}

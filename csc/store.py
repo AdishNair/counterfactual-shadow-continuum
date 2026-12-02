@@ -42,14 +42,14 @@ class KnowledgeStore:
                          for p in sorted((source_root / "csc").glob("*.py"))}
         if config.execution_mode == "asynchronous" or config.experiment_name.startswith("cycle4-async"):
             # Explicit dependency closure excludes concurrently developed trust modules.
-            names = ("__init__", "contracts", "branches", "world", "safety", "sync", "compare", "store", "runner", "pending", "async_runner", "worker", "warm", "os_metrics", "executor")
+            names = ("__init__", "contracts", "domains", "cloud_domain", "branches", "world", "safety", "sync", "compare", "store", "runner", "pending", "async_runner", "worker", "warm", "os_metrics", "executor")
             source_hashes = {f"csc/{name}.py": hashlib.sha256((source_root / "csc" / (name + ".py")).read_bytes()).hexdigest() for name in names}
         try:
             git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source_root, capture_output=True, text=True)
             git_sha = git.stdout.strip() if git.returncode == 0 else None
         except FileNotFoundError:
             git_sha = None  # Minimal runtime images do not need the Git executable.
-        self.manifest = {"schema_version": 1, "experiment_id": self.experiment_id,
+        self.manifest = {"schema_version": 1, "runtime_contract_version": 2, "experiment_id": self.experiment_id,
                          "timestamp_utc": datetime.now(timezone.utc).isoformat(), "status": "RUNNING",
                          "software_version": __version__, "git_sha": git_sha,
                          "source_hashes": source_hashes, "config": asdict(config), "config_hash": digest(asdict(config)),
@@ -61,6 +61,9 @@ class KnowledgeStore:
                                      "resource_metrics.jsonl", "safety_events.jsonl", "environment_audit.jsonl",
                                      "lifecycle.jsonl", "logs.jsonl", "summary.json", "metrics.prom"]}
         self.write_json("manifest.json", self.manifest)
+        if config.domain_id != "traffic-j1-v1":
+            self.manifest["limitations"][0] = "cloud queueing software test world; realized workload replay, not forecast"
+            self.write_json("manifest.json", self.manifest)
         self.evidence_thread = threading.Thread(target=self._evidence_loop, daemon=True,
                                                 name="csc-evidence-writer")
         self.evidence_thread.start()

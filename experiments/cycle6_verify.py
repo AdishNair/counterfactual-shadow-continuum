@@ -298,6 +298,11 @@ def verify_run(path, expected_config, config_hash, source_hashes, complete=True)
     if not manifest.get("source_hashes"):
         raise ValueError("missing runtime source identity")
     mandatory_runtime = ("__init__", "contracts", "branches", "world", "safety", "sync", "compare", "store", "runner", "pending", "async_runner", "worker", "warm", "os_metrics", "executor")
+    version = manifest.get("runtime_contract_version", 1)
+    if version == 2:
+        mandatory_runtime += ("domains", "cloud_domain")
+    elif version != 1:
+        raise ValueError("unsupported runtime source contract")
     if set(manifest["source_hashes"]) != {f"csc/{name}.py" for name in mandatory_runtime}:
         raise ValueError("runtime source dependency closure incomplete or changed")
     for name, digest in manifest["source_hashes"].items():

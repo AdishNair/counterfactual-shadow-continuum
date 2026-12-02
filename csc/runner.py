@@ -27,6 +27,10 @@ def distribution(values):
 
 def run(config, root="results", experiment_id=None):
     config.validate()
+    if config.domain_id == "sumo-j1-interventions-v2":
+        raise ValueError("SUMO execution requires its capability-bound intervention controller")
+    if config.domain_id != "traffic-j1-v1" and config.execution_mode != "asynchronous":
+        raise ValueError("versioned cloud domain requires asynchronous coordinator")
     if config.execution_mode == "asynchronous":
         from .async_runner import run_async
         return run_async(config, root, experiment_id)

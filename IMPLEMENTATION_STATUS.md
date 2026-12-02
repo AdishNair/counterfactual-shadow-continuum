@@ -1,5 +1,97 @@
 # Implementation status
 
+## Current implementation and controlled external-cloud validation (2026-12-02)
+
+The repository now supports a remote Kubernetes execution mode for the faculty
+demonstration. `experiments/faculty_demo.py` accepts an explicit context and a
+digest-pinned image; it validates that image before remote mutation and does not
+use the local Docker export/exec path in remote mode. `deployments/Dockerfile.faculty`
+builds a non-root ARM64-compatible worker image. Focused faculty tests passed
+(15 tests) after the change.
+
+The path was exercised against a remote, single-node Oracle Cloud k3s cluster.
+`results/csc-faculty-403339c09a/` passed its manifest and artifact-hash checks;
+three non-authoritative jobs completed with the pinned image. The injected-fault
+run `results/csc-faculty-f0a0db8c5c/` also passed archive verification and
+refused a comparison when one worker was absent. This validates bounded remote
+worker orchestration and fail-closed missing-evidence behavior. It does not
+validate a production cloud service, a multi-node topology, external network
+policy enforcement, sustained resource behavior, or automatic policy changes.
+
+The prospective-risk runner gained a seed offset and explicit timeout freeze
+fields. Its three December collections are incomplete, so this is an
+implementation improvement only; it establishes no new reliability result.
+The next executable engineering task is to diagnose the collection wall-time
+budget and freeze a fresh successor only if that diagnosis supports a change.
+
+## Completed feasible research campaign (2026-11-12)
+
+V3 adds tested nonpreemptive EDF dispatch and versioned relative-deadline patterns
+to the bounded common executor/ledger; decision fixtures establish meaningful
+ordering differences before collection. The matched 324-run J1/cloud queueing
+campaign completed, followed by an independent 10,000-epoch J1 condition and
+bounded Docker memory/PID probes. These do not establish CSC-specific novelty;
+the primary scientific verdict is INCONCLUSIVE. See
+`research/operational/CSC_SCIENTIFIC_DECISION.md`.
+
+A post-collection warm-constructor reservation correction counts spawned-but-not-ready
+workers once while preserving construction/cleanup ownership. Its affected checks
+and full 223-execution gate pass at `results/csc-postcollection-gate-20261112-v1/`.
+Measured v3 source is retained unchanged; corrected current code has no new
+sustained performance claim. The recorded long run retains all 275 failures.
+The canonical 11-page IEEE PDF is compiled and substantively inspected.
+
+## Versioned cross-domain seam (2026-11-12)
+
+`csc/domains.py` and `csc/cloud_domain.py` supply first-party J1/cloud queueing
+semantics to the existing asynchronous coordinator, branch manager, worker/reset
+lifecycle, ledger, comparison, store, gateway and replay. Legacy traffic defaults
+and synchronous mode remain; cloud synchronous mode is rejected. Version-2
+runtime source manifests include the adapter dependencies while the legacy
+verifier retains its version-1 closure. FIFO and complete-set capacity admission
+are explicit conventional comparators beside the default mirror-first policy.
+
+The source-bound complete gate passed 201 tests in 79.439 s at
+`results/csc-core-gate-20261111-v1/`; two analysis tests passed separately.
+These establish bounded local behavior, not physical cloud deployment or
+architectural superiority. The 324-run matched design is frozen at
+`results/csc-architecture-freeze-20261112-v2/`, but collection has not started
+because host available memory is below the unchanged 2 GiB preflight margin.
+See `docs/DOMAIN_INTERFACE.md` and the latest `research/RESEARCH_STATUS.md`.
+
+## Cycle 7 O5 independent SUMO integration (2026-11-11)
+
+`csc/sumo_adapter.py` integrates SUMO/TraCI 1.28.0 behind the existing gateway,
+with versioned safe signal plans and forecast-only fluid shadows.
+`experiments/sumo_o5.py` freezes source/configuration and executes seed-paired
+reference experiments; `sumo_o5_analyze.py` verifies archives and generates
+seed-level statistics/figures; `sumo_o5_paper.py` exports checked manuscript tables.
+Nine focused tests and ten core regression checks passed. The frozen real
+campaign completed 864 mode executions. This adds a narrow simulator adapter,
+not a general domain API, physical validation or learning authorization.
+Exact evidence and manuscript assets are indexed by
+`research/cycle7/o5/paper-export.json`; O4 remains completed and unchanged.
+
+## Cycle 6 Gate A closure
+
+The final Gate A archive is `results/cycle6-gate-a/local-20261007-v3/`, identity
+`0f54874839f58ed2ecdea80ce94a9f585c61ff5bbeebd53787e5f77dac89bb82`, at Git
+commit `b3d2a39`. Archived verification/replay passed for 69 completed short
+runs: 30,000 production epochs, 65,207 branch replays, zero replay mismatches,
+and zero observed unauthorized production mutations. Direct physical executor
+payload accounting observed 12 tasks and 43,268 serialized request bytes at high
+water, without item/byte admission rejection; those bytes are not process memory.
+
+The 10,000-epoch identity was attempted but pre-flight blocked at 1,812,451,328
+available-memory bytes against the frozen 2 GiB requirement; it ran zero epochs.
+Its immutable generic launcher status is `FAILED`, but scientific accounting is
+**PRE-FLIGHT BLOCKED / NOT TESTED** and it is CLOSED under the no-reuse rule.
+No long-run plateau or indefinitely bounded-memory claim is supported.
+
+Cycle 6 tested optional evidence-store faults preserved production, unlike the
+Cycle 5 transient-CFR-append abort, within the declared logical fault model. This
+is not whole-disk tolerance, exactly-once persistence, containment, or readiness.
+
 Latest current-tree verification: **108 tests passed in 28.362 seconds** at
 `results/cycle5-validation/post-review-hardening-20261006-v5/`. The prior
 post-review variant passed **80 tests in 30.089 seconds** after
@@ -182,3 +274,23 @@ yield remain open for the measured source.
 - Go executable unavailable.
 
 These block actual cluster validation, not local implementation or experiments.
+
+## Gate B follow-up extension (2026-11-11)
+
+`csc/gate_b_transport.py` and `csc/gate_b_followup.py` add a versioned Redis
+epoch-assignment and authenticated NATS result path beside the existing local
+executor transport. Per-worker ACLs, result MAC/provenance/schema validation and
+replay rejection preserve estimate-only admission. The existing token gateway
+and its lock-protected interlock were reused without weakening authorization.
+`experiments/gate_b_followup.py` supplies pinned deployment configuration,
+source freeze, bounded probes and cleanup; `gate_b_memory_probe.py` preserves
+the separate inconclusive memory attempt. `gate_b_followup_analyze.py` rebuilds
+the row dispositions and manuscript assets. Image pins and dependency versions
+are in `deployments/gate_b_followup.images.json` and
+`deployments/gate_b_followup.requirements.txt`.
+
+Seven focused checks passed. Runtime results are source-version-specific:
+A6/A7/A8/A12/A14 PASS; A13 INCONCLUSIVE, PID NOT TESTED. Exact evidence is
+`results/gateb-followup-20261111T094758Z-5d8f70e4/`. No TLS, durable exactly-once,
+resource non-interference, hostile containment, physical validity or trust upgrade
+is established. Original Gate B/O4/O5 archives remain unchanged.

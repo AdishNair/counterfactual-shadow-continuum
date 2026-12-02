@@ -15,6 +15,7 @@ from .store import KnowledgeStore
 from .sync import InputSynchronizationLayer
 from .world import ProductionWorld, workload
 from .os_metrics import process_metrics
+from . import domains
 
 
 def _stream_summary(cfr_path, resource_path, warmup):
@@ -41,7 +42,7 @@ def _stream_summary(cfr_path, resource_path, warmup):
                 complete += record.get("record_status") == "COMPLETE"
                 excluded += len(record.get("missing", ()))
                 production = record.get("branches", [{}])[0].get("metrics", {})
-                throughput += production.get("throughput", 0)
+                throughput += production.get("throughput", production.get("completed_requests", 0))
                 waiting += production.get("waiting_vehicle_ticks", 0)
     with resource_path.open(encoding="utf-8") as stream:
         for line in stream:
@@ -64,8 +65,8 @@ def _stream_summary(cfr_path, resource_path, warmup):
 def run_async(config, root, experiment_id):
     store = KnowledgeStore(root, config, experiment_id)
     eid = store.experiment_id
-    capability, issuer = object(), TokenIssuer()
-    world = ProductionWorld(State(rng_seed=config.random_seed), capability, config)
+    capability, issuer = object(), TokenIssuer(domain_id=config.domain_id)
+    world = domains.production(config, capability)
     gateway = ActuatorGateway(issuer, world, capability, eid)
     scheduler, capture, sync = MultiBranchScheduler(), StateCaptureEngine(), InputSynchronizationLayer()
     initialization_started = time.perf_counter()
@@ -79,7 +80,7 @@ def run_async(config, root, experiment_id):
     ledger = PendingShadowLedger(config, manager, OutcomeComparisonEngine(config), store)
     store.append("logs.jsonl", {"event": "RUN_STARTED", "experiment_id": eid,
                                 "monotonic_s": time.perf_counter()})
-    stream = iter(workload(config, eid))
+    stream = iter(domains.workload(config, eid))
     resources, production_digest, workload_digest = deque(maxlen=config.retention_completed_epochs), hashlib.sha256(), hashlib.sha256()
     commands, unauthorized, previous_start = 0, 0, None
     process_metrics()  # Load OS instrumentation before timed production begins.
@@ -190,6 +191,10 @@ def run_async(config, root, experiment_id):
                        offline_summary_rss_bytes=process_metrics()["rss_bytes"],
                        offline_summary_python_current_bytes=tracemalloc.get_traced_memory()[0],
                        offline_summary_python_peak_bytes=tracemalloc.get_traced_memory()[1])
+        if config.domain_id != domains.TRAFFIC:
+            summary.pop("waiting_vehicle_ticks")
+            summary["throughput_units"] = "completed requests"
+            summary["domain_id"] = config.domain_id
         store.write_json("summary.json", summary)
         store.append("logs.jsonl", {"event": "RUN_COMPLETE", "experiment_id": eid,
                                     "epochs": config.duration_epochs,

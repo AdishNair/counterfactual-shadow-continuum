@@ -1,5 +1,16 @@
 # Implemented architecture
 
+Current scope (2026-11-12): the local asynchronous coordinator now dispatches
+allowlisted `traffic-j1-v1` and `cloud-replicas-v1` semantics through
+`csc/domains.py`. The same BranchManager, worker/reset lifecycle, bounded executor,
+PendingShadowLedger, comparison, store and production gateway serve both.
+`csc/cloud_domain.py` supplies the replica queueing world; `csc/world.py` supplies
+J1. FIFO, mirror-first, nonpreemptive EDF and complete-set admission are measured
+with matched requested sets. This is first-party software transfer, not arbitrary
+plugin or physical cloud scaling validation. See `docs/DOMAIN_INTERFACE.md` and
+`research/operational/CSC_SCIENTIFIC_DECISION.md` for measured-source/current-code
+boundaries and the INCONCLUSIVE architectural verdict.
+
 ```mermaid
 flowchart LR
   W[Seeded external arrival log] --> C[Coordinator: synchronous or async]
@@ -69,7 +80,10 @@ response sizes, not packet-level network bandwidth. CPU-ms covers measured model
 work and coordinator work; worker process startup CPU is not included. Windows
 worker RSS is unavailable in the initial implementation and is recorded as null.
 
-There is no external database or message bus. No branch credentials are needed for
-Redis/NATS, because those components do not exist here. HTTP workers reply only on
-the inbound request; the proposed cluster policy therefore permits no worker egress.
-NetworkPolicy and filesystem containment remain unverified until actual deployment.
+The local process/HTTP runtime above needs no external database or message bus.
+The separate `csc/gate_b_transport.py` deployment fixture implements authenticated
+Redis assignment/NATS result transport; its measured authorization/network rows
+retain the scopes in `research/RESEARCH_STATUS.md`. That fixture has not been
+generalized to the new cloud queueing adapter. HTTP workers reply on inbound
+requests. Neither transport choice nor selected deployment probes establish
+arbitrary hostile-code, whole-host, or general network containment.

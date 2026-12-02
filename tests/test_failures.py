@@ -53,7 +53,9 @@ class FailureTests(unittest.TestCase):
             request = urllib.request.Request(url + "/v1/actuate", b"{}", {"Content-Type": "application/json"})
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 urllib.request.urlopen(request)
-            self.assertEqual(caught.exception.code, 403)
+            # The existing virtual-only route rejects a malformed envelope.
+            self.assertEqual(caught.exception.code, 400)
+            self.assertEqual(server.virtual_actuations, 0)
             caught.exception.close()
         finally:
             server.shutdown()

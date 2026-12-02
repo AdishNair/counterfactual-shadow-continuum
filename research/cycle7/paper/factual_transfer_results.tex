@@ -1,0 +1,32 @@
+% Generated from completed frozen study and exploratory diagnostics; no partial confirmation effects.
+\begin{table}[t]
+\caption{Exploratory diagnosis on 72 held-out windows per setting (24 paired episode units). All positive candidates fail the full bound. The normalized quantile is dimensionless; other cells are counts.}
+\label{tab:zero-diagnosis}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Setting & Positive top & Harmful top & Blocked & Quantile \\
+\midrule
+action mild & 28 & 7 & 71/71 & 8.836 \\
+action strong & 29 & 8 & 73/73 & 5.945 \\
+common mild & 29 & 8 & 73/73 & 6.152 \\
+common strong & 33 & 11 & 78/78 & 4.535 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]
+\caption{Development-only factor validation: 8 independent episodes, 24 windows. Raw model MAE in vehicles. Low/high are deviations from an analytical baseline, not known physical parameters.}
+\label{tab:development-factors}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Setting & Factual MAE & Differential MAE \\
+\midrule
+action high & 3.416 & 4.986 \\
+action low & 2.918 & 4.193 \\
+common high & 5.636 & 7.191 \\
+common low & 3.727 & 5.262 \\
+\bottomrule
+\end{tabular}
+\end{table}

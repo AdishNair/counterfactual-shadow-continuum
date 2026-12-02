@@ -8,6 +8,7 @@ from pathlib import Path
 from csc.branches import execute_shadow
 from csc.contracts import Anchor, Config, Event
 from csc.world import ProductionWorld
+from csc import domains
 
 
 def read_lines(path):
@@ -70,13 +71,19 @@ def replay(path, source_root=None):
                 continue
             if branch["role"] == "PRODUCTION":
                 capability = object()
-                world = ProductionWorld(anchor.hydrate(), capability, config)
+                if config.domain_id == domains.CLOUD:
+                    from csc.cloud_domain import CloudProductionWorld
+                    world = CloudProductionWorld(anchor.hydrate(), capability, config)
+                else:
+                    world = ProductionWorld(anchor.hydrate(), capability, config)
                 world.apply_plan(branch["action"], capability, "replay-only")
-                trace = [world.step(Event(**e), tick) for tick, e in enumerate(events[record["epoch"]])]
+                trace = [world.step(domains.decode_event(config.domain_id, e), tick) for tick, e in enumerate(events[record["epoch"]])]
             else:
                 request = {"anchor": anchor.envelope(), "config": manifest["config"],
                            "branch": {k: branch[k] for k in ("branch_id", "experiment_id", "epoch", "role", "action", "parent_snapshot_id", "start_sequence", "end_sequence")},
                            "events": events[record["epoch"]]}
+                if "domain_id" in branch:
+                    request["branch"]["domain_id"] = branch["domain_id"]
                 trace = execute_shadow(request)["trace"]
             if trace != branch["trace"]:
                 raise AssertionError(f"replay divergence: {branch['branch_id']}")

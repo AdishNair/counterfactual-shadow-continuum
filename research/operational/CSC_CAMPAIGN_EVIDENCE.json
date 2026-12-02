@@ -1,0 +1,66 @@
+{
+  "status": "feasible campaign closed",
+  "verdict": "INCONCLUSIVE",
+  "question": "Distinctive cross-domain architecture value",
+  "method": "Source-frozen matched collection, seed-paired analysis, independent sustained/quota protocols, source-aware replay, post-collection local correction and manuscript build",
+  "limitations": "No prospective trust, distinctive novelty, physical cloud scaling, independent hosts or corrected-source sustained measurement",
+  "next_action": "Independent adversarial review; no further automatic experiment cycle",
+  "artifacts": [
+    {
+      "path": "results/csc-architecture-freeze-20261112-v3/frozen.json",
+      "sha256": "89f9b89f9cb7bbb18733296c310f5f7b46bd1c92dac63153446fdac677ddb5d9"
+    },
+    {
+      "path": "results/csc-architecture-evaluation-20261112-v3/archive.json",
+      "sha256": "b84830e3da7865a1d4f9c6f311f258c69b72aec4a9e513f3bfdba1cf1272ad91"
+    },
+    {
+      "path": "results/csc-architecture-analysis-20261112-v3/summary.json",
+      "sha256": "da278c7f79069fd71035835766834c38ab08f7b11f0e5a9bc168195abb01b83a"
+    },
+    {
+      "path": "results/csc-architecture-report-20261112-v3/summary.json",
+      "sha256": "b4a223002403139b463a899ba7814c0a4bead79708aa031dc6422d3d38a31007"
+    },
+    {
+      "path": "results/csc-architecture-exact-20261112-v1/contrasts.json",
+      "sha256": "7f5cbb1c156e3d60f9b9db2d4bfa6e016003d88c9a2fd07e2b231f39868cc2e0"
+    },
+    {
+      "path": "results/csc-sustained-freeze-20261112-v1/frozen.json",
+      "sha256": "0aa620d763a3ea22a8eaff85d788f17d172357f5e43e99e2d128b2ada866a4ed"
+    },
+    {
+      "path": "results/csc-sustained-evaluation-20261112-v1/archive.json",
+      "sha256": "0c344bded4df05d9727b9ee5b4767b35477ed4706d5ef582830fad30c3de969d"
+    },
+    {
+      "path": "results/csc-sustained-replay-20261112-v1/verification.json",
+      "sha256": "1835fd650e88405e5bcb1ea3d49fb0e1f56f1712b8ddf8c0a05c2fd7c0fc6c99"
+    },
+    {
+      "path": "results/csc-quota-evaluation-20261112-v1/archive.json",
+      "sha256": "9afff44a56e7a9f57e58e7d36e9bded9a592012acafd3b8a8160896b27eae233"
+    },
+    {
+      "path": "results/csc-postcollection-gate-20261112-v1/gate.json",
+      "sha256": "6257b6b5c7c492f79860801f80a966ee0a026ab9158b375454ff1b787c5333c1"
+    },
+    {
+      "path": "results/csc-paper-build-20261112-v2/build.json",
+      "sha256": "1a44fdd126e78b0e7b4619f221fcebd4e05bef3667fba0fa7219bcfddd398dbb"
+    },
+    {
+      "path": "results/csc-paper-inspection-20261112-v2/archive.json",
+      "sha256": "6c49efea9587d27bc72c0e2d1867e9aa590f42868b36defcba5f3fd39f5dde0a"
+    },
+    {
+      "path": "research/cycle7/paper/main.tex",
+      "sha256": "9808427d8dbf3e79f5cbf138ff81f0c55f72298303e675ec6d672dade02f94df"
+    },
+    {
+      "path": "research/cycle7/paper/main.pdf",
+      "sha256": "479dbf40e98a4dab8d1994f47a46b27487ee59ef4721684daf874e38d1be7094"
+    }
+  ]
+}

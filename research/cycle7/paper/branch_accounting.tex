@@ -1,0 +1,35 @@
+\begin{table}[t]
+\caption{Derived E1 Branch Counts, Summed Across Three Existing Runs per Cell After Warmup}
+\label{tab:branch-accounting}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+$K$ & Condition & $D$ & $F$ & $L$ & $U$ \\
+\midrule
+0 & CPU & 0 & 0 & 0 & 0 \\
+0 & Memory & 0 & 0 & 0 & 0 \\
+0 & Normal & 0 & 0 & 0 & 0 \\
+0 & Storage & 0 & 0 & 0 & 0 \\
+1 & One slot & 1402 & 0 & 0 & 0 \\
+1 & CPU & 0 & 13 & 0 & 0 \\
+1 & 120-ms delay & 1095 & 48 & 1215 & 20 \\
+1 & 400-ms delay & 1485 & 0 & 388 & 8 \\
+1 & Memory & 0 & 5 & 1 & 0 \\
+1 & Normal & 292 & 13 & 139 & 31 \\
+1 & Storage & 0 & 24 & 0 & 0 \\
+2 & One slot & 2747 & 0 & 0 & 0 \\
+2 & CPU & 31 & 89 & 0 & 0 \\
+2 & 120-ms delay & 2385 & 60 & 1203 & 15 \\
+2 & 400-ms delay & 2713 & 0 & 387 & 6 \\
+2 & Memory & 28 & 93 & 1 & 1 \\
+2 & Normal & 10 & 93 & 0 & 0 \\
+2 & Storage & 61 & 142 & 1 & 6 \\
+2 & Store: control & 510 & 33 & 101 & 43 \\
+2 & Store: preappend & 434 & 48 & 45 & 82 \\
+2 & Store: sustained & 452 & 40 & 89 & 42 \\
+2 & Store: temporary & 427 & 54 & 72 & 29 \\
+2 & Store: torn & 636 & 83 & 114 & 62 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,46 @@
+name: csc-faculty
+services:
+  console:
+    image: csc-faculty:local-20261119
+    ports:
+      - "127.0.0.1:8765:8080"
+    environment:
+      CSC_DEMO_DATA: /data
+    volumes:
+      - type: bind
+        source: ${CSC_FACULTY_DATA:?use the faculty demo launcher}
+        target: /data
+        read_only: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 12
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  production:
+    image: csc-faculty:local-20261119
+    command: ["python", "-m", "csc.cloud_pilot"]
+    environment:
+      CSC_PILOT_BRANCH: production
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 12
+    mem_limit: 128m
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  worker:
+    image: csc-faculty:local-20261119
+    profiles: [worker]
+    command: ["python", "-m", "csc.faculty_demo", "worker"]
+    mem_limit: 128m
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

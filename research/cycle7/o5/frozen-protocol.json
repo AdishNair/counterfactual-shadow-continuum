@@ -1,0 +1,55 @@
+{
+  "binary_sha256": "6913a1825c0eba84de8e0520f728e4ec57a469267a5465dbf5f4306870c10d07",
+  "calibration_manifest_sha256": "93dbe8ab2694290d985fe9132fd97d7ba02991b1b5a1e5d89e899924e8b34246",
+  "contract": "sumo-j1-straight-v1",
+  "evaluation": {
+    "horizons": [
+      20,
+      40
+    ],
+    "modes": [
+      "production_only",
+      "single_shadow",
+      "mirror",
+      "alternatives_only",
+      "csc_sync",
+      "csc_async"
+    ],
+    "policies": [
+      "fixed",
+      "queue"
+    ],
+    "scenarios": [
+      "low",
+      "moderate",
+      "high",
+      "asymmetric",
+      "change",
+      "restriction"
+    ],
+    "seeds": [
+      1101915908,
+      1147629358,
+      567561848,
+      1057593461,
+      578809683,
+      1196515180
+    ]
+  },
+  "frozen_at": "2026-11-11T07:59:47.104995+00:00",
+  "protocol_document_sha256": "2e581b96c0bdbf55791292e50974566f016c8eb12701585357c47620c1c6e4a5",
+  "selected_service_rate": 1.2,
+  "sources": {
+    "csc/__init__.py": "2c67520b3950d191ebb8a5eca43080f852e05047e8da4047bf95d4ac4ac92ab7",
+    "csc/contracts.py": "c7cacd16f5f9ca223e73cce4fa84ab6140bfc8fe6106697149c4694951b4f124",
+    "csc/safety.py": "46a4ede15c5c944f9d48adfd6435d7e0fa21fa19a772b5c93a7c592ca83190f7",
+    "csc/sumo_adapter.py": "b9c0f51852a59aca2d58b005acb241385d414be04896522f0c146fcf04b6b828",
+    "csc/world.py": "d315c08216cbfdd9660c28bc9301ac3bf6b2b9495ec26ffc390ca8caa6f5fcd5",
+    "experiments/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "experiments/sumo_o5.py": "c307915ba5f95b16523e9a551f8ff1b576d5fbccd0bb208bb70c91cf82707c93",
+    "experiments/sumo_o5_analyze.py": "1f54ac21211cd902768235d2fdda59699e00a26ec2a2e821f2435bcb7468a867",
+    "research/cycle7/o5/requirements.txt": "76571aa30f650b70e620de4f3a7231ed98d09c9481afbac861c2c746f0c3cf0b",
+    "research/operational/O5_SUMO_PROTOCOL.md": "2e581b96c0bdbf55791292e50974566f016c8eb12701585357c47620c1c6e4a5",
+    "tests/test_sumo_adapter.py": "68df913aaf693d3176044cdb55333d73686db9684483aa3d7827c76e6875ae8a"
+  }
+}

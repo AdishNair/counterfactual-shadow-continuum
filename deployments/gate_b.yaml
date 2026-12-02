@@ -1,0 +1,238 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: csc-gateb}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: csc-shadow, namespace: csc-gateb}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: csc-coordinator, namespace: csc-gateb}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: csc-gateway, namespace: csc-gateb}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: csc-environment, namespace: csc-gateb}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: production-environment, namespace: csc-gateb}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: csc-environment}}
+  template:
+    metadata: {labels: {app: csc-environment}}
+    spec:
+      serviceAccountName: csc-environment
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: desktop-control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: environment
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command: [python, -m, csc.gate_b, environment]
+        ports: [{containerPort: 8082}]
+        env:
+        - name: CSC_ENVIRONMENT_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: environment-key}}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 32Mi}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: production-environment, namespace: csc-gateb}
+spec: {selector: {app: csc-environment}, ports: [{port: 8082, targetPort: 8082}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: actuation-gateway, namespace: csc-gateb}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: csc-gateway}}
+  template:
+    metadata: {labels: {app: csc-gateway}}
+    spec:
+      serviceAccountName: csc-gateway
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: desktop-control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: gateway
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command: [python, -m, csc.gate_b, gateway]
+        ports: [{containerPort: 8081}]
+        env:
+        - {name: CSC_ENVIRONMENT_URL, value: http://production-environment:8082}
+        - name: CSC_SIGNING_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: signing-key}}
+        - name: CSC_COORDINATOR_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: coordinator-key}}
+        - name: CSC_ENVIRONMENT_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: environment-key}}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 32Mi}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: actuation-gateway, namespace: csc-gateb}
+spec: {selector: {app: csc-gateway}, ports: [{port: 8081, targetPort: 8081}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shadow-runtime, namespace: csc-gateb}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: csc-shadow, tier: normal}}
+  template:
+    metadata: {labels: {app: csc-shadow, tier: normal}}
+    spec:
+      serviceAccountName: csc-shadow
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: desktop-worker}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: worker
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        ports: [{containerPort: 8080}]
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: '1', memory: 512Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shadow-stressed, namespace: csc-gateb}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: csc-shadow, tier: stressed}}
+  template:
+    metadata: {labels: {app: csc-shadow, tier: stressed}}
+    spec:
+      serviceAccountName: csc-shadow
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/hostname: desktop-worker2}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: worker
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        ports: [{containerPort: 8080}]
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: '1', memory: 512Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: shadow-runtime, namespace: csc-gateb}
+spec: {selector: {app: csc-shadow, tier: normal}, ports: [{port: 8080, targetPort: 8080}]}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: csc-gateb-smoke, namespace: csc-gateb}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 30
+  template:
+    metadata: {labels: {app: csc-coordinator}}
+    spec:
+      serviceAccountName: csc-coordinator
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: desktop-control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: coordinator
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command:
+        - python
+        - -c
+        - |
+          import json, time, urllib.request
+          targets = [
+              "http://actuation-gateway:8081/healthz",
+              "http://shadow-runtime:8080/readyz",
+          ]
+          observed = {}
+          for target in targets:
+              deadline = time.monotonic() + 20
+              while True:
+                  try:
+                      with urllib.request.urlopen(target, timeout=2) as response:
+                          observed[target] = json.loads(response.read())
+                      break
+                  except Exception:
+                      if time.monotonic() >= deadline:
+                          raise
+                      time.sleep(.25)
+          print(json.dumps({"status": "gate_b_smoke_ready", "observed": observed}, sort_keys=True))
+        env:
+        - {name: CSC_GATEWAY_URL, value: http://actuation-gateway:8081}
+        - {name: CSC_SHADOW_URL, value: http://shadow-runtime:8080}
+        - name: CSC_SIGNING_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: signing-key}}
+        - name: CSC_COORDINATOR_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: coordinator-key}}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 32Mi}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: shadow-containment, namespace: csc-gateb}
+spec:
+  podSelector: {matchLabels: {app: csc-shadow}}
+  policyTypes: [Ingress, Egress]
+  egress: []
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: csc-coordinator}}}]
+    ports: [{protocol: TCP, port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gateway-containment, namespace: csc-gateb}
+spec:
+  podSelector: {matchLabels: {app: csc-gateway}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: csc-coordinator}}}]
+    ports: [{protocol: TCP, port: 8081}]
+  egress:
+  - to: [{podSelector: {matchLabels: {app: csc-environment}}}]
+    ports: [{protocol: TCP, port: 8082}]
+  - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+    ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: environment-containment, namespace: csc-gateb}
+spec:
+  podSelector: {matchLabels: {app: csc-environment}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: csc-gateway}}}]
+    ports: [{protocol: TCP, port: 8082}]
+  egress: []

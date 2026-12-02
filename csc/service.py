@@ -13,7 +13,8 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .contracts import canonical
+from .contracts import Branch, canonical
+from .safety import VirtualActuator
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -27,6 +28,7 @@ class ShadowServer(ThreadingHTTPServer):
         self.evaluation_timeout = timeout
         self.slots = threading.BoundedSemaphore(4)
         self.completed = 0
+        self.virtual_actuations = 0
         self.counter_lock = threading.Lock()
 
 
@@ -57,6 +59,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send(404, {"error": "unknown endpoint"})
 
     def do_POST(self):
+        if self.path == "/v1/actuate":
+            self._virtual_actuate()
+            return
         if self.path != "/v1/evaluate":
             self.send(403, {"error": "shadow service has no mutation API"})
             return
@@ -88,6 +93,27 @@ class Handler(BaseHTTPRequestHandler):
             self.send(400, {"error": "invalid or faulted shadow request"})
         finally:
             self.server.slots.release()
+
+    def _virtual_actuate(self):
+        """Normal nonproduction actuation interface: always routes to the VAB."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= MAX_BODY:
+                raise ValueError("request size outside budget")
+            request = json.loads(self.rfile.read(size))
+            branch = Branch(**request["branch"])
+            if branch.role not in ("SHADOW", "MIRROR"):
+                raise PermissionError("nonproduction identity required")
+            actuator = VirtualActuator(branch, 1)
+            actuator.actuate(request["action"], int(request.get("sequence", 0)))
+            entry = actuator.entries[0]
+            with self.server.counter_lock:
+                self.server.virtual_actuations += 1
+            self.send(200, {"status": "VIRTUAL_ONLY", "virtual_actuation": entry})
+        except PermissionError as exc:
+            self.send(403, {"error": str(exc)})
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            self.send(400, {"error": "invalid virtual actuation request"})
 
     def log_message(self, fmt, *args):
         # HTTP operational log; epoch/branch records are persisted by coordinator.

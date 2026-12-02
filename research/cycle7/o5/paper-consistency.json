@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "at": "2026-11-11T08:22:24.995627+00:00",
+  "raw_archive": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-evaluation-20261111T132947-f9fb82ac",
+  "analysis": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-analysis-20261111T134030-32c9aaf7",
+  "protocol_sha256": "32b778e06444708eb6abcda9039a290b87fbba2e318bafaf221c2ee0af2662d1",
+  "source_freeze_still_matches": true,
+  "mode_executions": 864,
+  "seed_clusters": 6,
+  "citation_keys": 22,
+  "used_citations": 22,
+  "figures": 6,
+  "included_tables": 3,
+  "paper_main_sha256": "5f71dd1e4b109405eff5d3795b33e6d423b28d9ebc2a2457a3ef7b9bb8194486",
+  "bibliography_sha256": "59d27adf32dc8b689c96c9c20883efcbce5a8c2b600b1d115614731644111bda",
+  "latex_compile": "not executed: no pdflatex/tectonic/latexmk installed",
+  "grouping_check_disposition": "First checker falsely treated the existing preamble author-alignment macro as executed environments; corrected to inspect document body. No paper change needed.",
+  "no_extra_simulation_or_test_rerun": true
+}

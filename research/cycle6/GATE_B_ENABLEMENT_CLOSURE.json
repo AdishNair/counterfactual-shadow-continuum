@@ -1,0 +1,24 @@
+{
+  "execution_identity": "244501db854a872bb999e57907f01c449b8043162fa9046cbef3f4a5aea8b6ef",
+  "files": {
+    "Dockerfile": "2b338317564d961a8d0010d9fdba61d29670513ba014a551de3d6757c42f5242",
+    "csc/contracts.py": "c7cacd16f5f9ca223e73cce4fa84ab6140bfc8fe6106697149c4694951b4f124",
+    "csc/gate_b.py": "53914f9d1c9c76762c4be0bdec14d0d1d31f202f99418e6de01a285740dc1d30",
+    "csc/safety.py": "46a4ede15c5c944f9d48adfd6435d7e0fa21fa19a772b5c93a7c592ca83190f7",
+    "csc/service.py": "6dd0dd060ecb8b5588a7a710d16cb52f6f349728c33ddfc7e06369dd0d92ae40",
+    "csc/world.py": "d315c08216cbfdd9660c28bc9301ac3bf6b2b9495ec26ffc390ca8caa6f5fcd5",
+    "deployments/gate_b.yaml": "d2ec62e8588d613b5fc2fca4da28271bf8ac66f1d1eaed14270ccaf1ce12a609",
+    "research/cycle6/GATE_B_ENABLEMENT.md": "5691804660e4a8e751fb800d6e71b88edb65c68458422b8f86510c44deb7cf33",
+    "research/cycle6/GATE_B_PREFLIGHT.md": "cdf62d81b215573e8e4fa3ccf5ecb91b7810273609971ac920954e2ee9bf2ecd",
+    "research/cycle6/GATE_B_READINESS.md": "0f052c69b93ac35528eaa0d19e7817bc0ac399c3c1b806a5672fba57853fc559",
+    "research/cycle6/GATE_B_REGISTRY.md": "5c874a7dcb4da3609def5d1fbd564ef4ee553df877a4c00ae432619a60b7c606",
+    "research/cycle6/PROTOCOL.md": "a3934e94a5b7e32bb932823ad240e751179796d5d9bbf7d7c7b17d621ece85bf",
+    "tests/test_gate_b_enablement.py": "73a6fe1965f0d70835e0dbf94f815c947331258ac54cc1762653fb0a896ff10c"
+  },
+  "image_id": "sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1",
+  "runtime_image_id": null,
+  "schema": "csc.gate_b.enablement_closure.v1",
+  "scope": "enablement only; no A1-A14 evidentiary attempt executed",
+  "smoke_status": "BLOCKED_IMAGE_DELIVERY",
+  "source_commit_base": "b3d2a390590069d2528f1ad8329582c094c98bb4"
+}

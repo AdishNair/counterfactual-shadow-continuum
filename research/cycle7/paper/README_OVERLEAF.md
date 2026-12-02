@@ -1,11 +1,48 @@
+# Current canonical case-study manuscript (2026-11-13)
+
+The source is [main.tex](main.tex), with the final six-page [main.pdf](main.pdf).
+It reports the completed negative certificate study, exploratory zero-coverage
+diagnosis, development factor checks, incomplete final confirmation and blocked
+corrected-source sustained measurement. It claims no novel superior method.
+Scientific status, official conference/AI-policy checks and necessary author
+choices are in [REVISION_NOTES.md](REVISION_NOTES.md).
+
+Final pinned build: `results/factual-transfer-paper-build-20261113-v5/`.
+All six pages were rendered and substantively inspected in
+`results/factual-transfer-paper-inspection-20261113-v2/`; 15 embedded fonts,
+no Type3 fonts or unresolved references/overfull boxes. One harmless underfull
+paragraph warning remains. PDF SHA-256: `ffc13aecbdba13cb0f66847fc68c125fb444ad8f1ca1899442cac763dab15766`.
+
+The generated numeric assets are `factual_transfer_results.tex` and
+`figures/factual_transfer_zero_coverage.pdf`; exporter/data bindings are in
+`results/factual-transfer-paper-export-20261113-v2/`. The normalized quantile is
+dimensionless, while utility differences are vehicles. Local reproducibility
+map: `results/factual-transfer-reproducibility-20261113-v2/`.
+
+Rebuild with the existing hash-pinned offline engine, using a fresh output:
+
+```powershell
+python research/cycle7/paper/build.py --engine C:/Users/Adish/AppData/Local/csc-tex-tools/tectonic-0.17.0/tectonic.exe --output results/NEW-PAPER-BUILD
+```
+
+The full experiment source/package environment must match its own freeze.
+No partial confirmation analysis, independent reproduction badge, public release,
+venue compliance, author approval or submission is implied by compilation.
+The named authors must approve their actual scientific contributions and the
+substantive AI-assisted research/manuscript content. A chosen ACM/SCS venue
+requires its own template/anonymity rules; this IEEE draft is not already compliant.
+
+## Historical manuscript and campaign instructions
+
 # IEEE/Overleaf build guide
 
 1. Open the official **IEEE Conference Template** on Overleaf.
 2. Upload or replace `main.tex` with this package's `main.tex`.
 3. Upload `references.bib`, `containment_results.tex`, `simulator_results.tex`,
-   `execution_modes.tex`, `scenario_results.tex` and `seed_differences.tex`.
-4. Upload the three referenced figures: `architecture.pdf`, `evidence_delay.pdf`
-   and `simulator_reference.pdf`, under `figures/`. Include `ARTIFACTS.md` as companion material.
+   `execution_modes.tex`, `scenario_results.tex`, `seed_differences.tex`,
+   `cross_domain_results.tex`.
+4. Upload the four referenced figures: `architecture.pdf`, `core_concept.pdf`,
+   `evidence_delay.pdf` and `simulator_reference.pdf`, under `figures/`. Include `ARTIFACTS.md` as companion material.
 5. Compile with **pdfLaTeX**, then BibTeX, then pdfLaTeX twice (Overleaf normally
    performs these passes automatically).
 6. Never modify IEEE margins, column widths, fonts, or title formatting.
@@ -14,11 +51,15 @@
 
 ## Current validation status
 
-The revised article has 9 pages in IEEEtran conference format. Its ten sections
-use descriptive E1/E2/E3 experiment names. One containment table retains initial
-and revised outcomes. Three figures and seven tables are referenced. All original
-result values and the numerical sequences of the three simulator tables are
-preserved; the bibliography and its 24 citation keys are unchanged.
+The final cross-domain article has **11 pages** in IEEEtran conference format,
+with E1–E5 experiments and 31 cited references. It includes the measured matched
+traffic/cloud queueing study, exploratory mirror controls, sustained negatives,
+bounded Docker quota results, explicit threat model and INCONCLUSIVE verdict.
+Historical simulator/containment table values remain unchanged; persistence's
+ranking tie-break limitation is explicit. AI disclosure and named authors remain.
+Final pinned build: `results/csc-paper-build-20261112-v2/` from the repository root;
+substantive final inspection: `results/csc-paper-inspection-20261112-v2/`.
+PDF SHA-256: `479dbf40e98a4dab8d1994f47a46b27487ee59ef4721684daf874e38d1be7094`.
 
 See `REVISION_NOTES.md`, `revision-numeric-diff.json` and `ARTIFACTS.md` for
 verification, exact source/data locators, author decisions and the pinned build.

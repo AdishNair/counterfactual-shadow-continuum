@@ -5,6 +5,7 @@ import math
 import time
 from .compare import utility
 from .contracts import canonical
+from . import domains
 
 TERMINAL = {"COMPLETED", "FAILED", "TIMED_OUT", "EXPIRED", "DROPPED", "REJECTED"}
 LEGAL = {"QUEUED": {"RUNNING", "COMPLETED", "FAILED", "TIMED_OUT", "EXPIRED", "REJECTED"},
@@ -56,12 +57,14 @@ class PendingShadowLedger:
             oldest = self.pending[min(self.pending)]
             self.expire(oldest, "epoch_capacity")
             self.finalize()
+        pattern = self.config.evidence_deadline_pattern_s
+        relative_deadline = pattern[epoch % len(pattern)] if pattern else self.config.shadow_result_deadline_s
         package = {"anchor": anchor, "branches": branches, "production": production, "outcomes": {},
-                   "states": {}, "committed": now, "deadline": now + self.config.shadow_result_deadline_s,
+                   "states": {}, "committed": now, "deadline": now + relative_deadline,
                    "requested_k": self.config.shadow_count, "admitted_k": 0,
                    "drop_reasons": [], "resource_state": {"active_tasks": len(self.active),
                    "capacity": self.config.max_pending_shadow_tasks, "worker_slots": self.config.max_shadow_slots}}
-        self.store.append("epoch_journal.jsonl", {"status": "PRODUCTION_COMMITTED", "site_id": "J1",
+        self.store.append("epoch_journal.jsonl", {"status": "PRODUCTION_COMMITTED", "site_id": domains.site(self.config.domain_id),
                           "experiment_id": branches[0].experiment_id, "epoch": epoch, "anchor_hash": anchor.snapshot_id,
                           "input_hash": production["synchronization"]["input_hash"], "branches": [asdict(b) for b in branches],
                           "production": production, "committed_monotonic_s": now, "deadline_monotonic_s": package["deadline"]})
@@ -69,9 +72,13 @@ class PendingShadowLedger:
         nonproduction = branches[1:]
         admitted = []
         physical_capacity = self.manager.admission_capacity() if hasattr(self.manager, "admission_capacity") else self.config.max_pending_shadow_tasks
-        for branch in sorted(nonproduction, key=lambda b: b.role != "MIRROR"):
-            if len(self.active) + len(admitted) >= self.config.max_pending_shadow_tasks or not self.config.max_shadow_slots or len(admitted) >= physical_capacity:
-                reason = "worker_capacity" if not self.config.max_shadow_slots else "scheduler_capacity" if len(admitted) >= physical_capacity else "queue_full"
+        group_refused = (self.config.admission_policy == "complete_set" and
+                         len(nonproduction) > min(physical_capacity, self.config.max_pending_shadow_tasks - len(self.active)))
+        ordered = (sorted(nonproduction, key=lambda b: b.role != "MIRROR")
+                   if self.config.admission_policy == "mirror_first" else nonproduction)
+        for branch in ordered:
+            if group_refused or len(self.active) + len(admitted) >= self.config.max_pending_shadow_tasks or not self.config.max_shadow_slots or len(admitted) >= physical_capacity:
+                reason = "complete_set_capacity" if group_refused else "worker_capacity" if not self.config.max_shadow_slots else "scheduler_capacity" if len(admitted) >= physical_capacity else "queue_full"
                 package["states"][branch.branch_id] = "DROPPED"
                 package["outcomes"][branch.branch_id] = self.placeholder(package, branch, "DROPPED", reason)
                 package["drop_reasons"].append(reason)
@@ -84,7 +91,9 @@ class PendingShadowLedger:
         package["admitted_k"] = sum(b.role == "SHADOW" for b in admitted)
         self.last_admission = {"requested_k": package["requested_k"], "admitted_k": package["admitted_k"]}
         if admitted:
-            for branch, future in self.manager.launch(admitted, anchor, events):
+            futures = (self.manager.launch(admitted, anchor, events, deadline_monotonic_s=package["deadline"])
+                       if self.config.admission_policy == "edf" else self.manager.launch(admitted, anchor, events))
+            for branch, future in futures:
                 if getattr(future, "_csc_admitted", True) is False:
                     reason = getattr(future, "_csc_drop_reason", "scheduler_capacity")
                     package["states"][branch.branch_id] = "DROPPED"
@@ -124,18 +133,12 @@ class PendingShadowLedger:
         if result.get("status") == "REPORTED" and len(trace) != self.config.horizon_ticks:
             return False
         try:
-            if any(type(metrics.get(k)) not in (int, float) or not math.isfinite(metrics[k])
-                   for k in ("mean_queue", "waiting_vehicle_ticks", "phase_switches", "throughput")):
-                return False
+            domains.validate_observation(self.config.domain_id, metrics, trace)
             # JSON integers can overflow float conversion, and finite components
             # can overflow their weighted sum. Neither may abort finalization.
             utility(metrics, self.config)
-            if any(not isinstance(t, dict) or any(type(t.get(k)) not in (int, float) or not math.isfinite(t[k])
-                        for k in ("queue_ns", "queue_ew")) for t in trace):
-                return False
             if branch.role == "MIRROR" and any(
-                not math.isfinite(math.hypot(p["queue_ns"] - m["queue_ns"],
-                                            p["queue_ew"] - m["queue_ew"]))
+                not math.isfinite(domains.distance(self.config.domain_id, p, m))
                 for p, m in zip(package["production"]["trace"], trace)
             ):
                 return False
@@ -272,7 +275,7 @@ class PendingShadowLedger:
 
     def shutdown(self):
         # Bounded evidence drain; worker transport remains bounded by its own timeout.
-        deadline = self.clock() + self.config.shadow_result_deadline_s
+        deadline = self.clock() + max([self.config.shadow_result_deadline_s] + self.config.evidence_deadline_pattern_s)
         while self.pending and self.clock() < deadline:
             self.poll()
             time.sleep(.001)

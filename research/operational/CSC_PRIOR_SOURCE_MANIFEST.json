@@ -1,0 +1,68 @@
+{
+  "status": "primary source retrieval and mechanism review; no novelty certification",
+  "question": "Closest mechanism overlap for H1-H3",
+  "method": "Firecrawl CLI scrape and research read-paper; metadata and full-text distinguished in CSC_ARCHITECTURE_STUDY.md",
+  "recorded_at": "2026-11-12T05:21:28.169741+00:00",
+  "sources": [
+    {
+      "path": "csc_diffy_source.md",
+      "url": "https://github.com/twitter-archive/diffy",
+      "sha256": "41f21f54328d52fd2b5e3221e1f70ae2f353e829400157ba040ff10472622bcc"
+    },
+    {
+      "path": "csc_selectivenet_source.md",
+      "url": "https://proceedings.mlr.press/v97/geifman19a.html",
+      "sha256": "d684741e22aec8e9e593976f9834a17e2356e8618a5f0f7a59d39517d5acf593"
+    },
+    {
+      "path": "csc_simplex_source.md",
+      "url": "https://sei.cmu.edu/library/an-architectural-description-of-the-simplex-architecture/",
+      "sha256": "1112497f4375ce7258188ad66426178ffb98f8465a2f5339db62c729099cb0e8"
+    },
+    {
+      "path": "csc_simplex_fulltext.md",
+      "url": "https://sei.cmu.edu/documents/1146/1996_005_001_16463.pdf",
+      "sha256": "fc777ce5603801722779a0817c57b0e687ade3677bc73728c4f09aa8dd83a2b0"
+    },
+    {
+      "path": "csc_tail_source.md",
+      "url": "https://research.google/pubs/the-tail-at-scale/",
+      "sha256": "a145a84af461bb86c795c9cbb36cea19915aace1cf2099b642a174a53ed51892"
+    },
+    {
+      "path": "csc_itzal_metadata.md",
+      "url": "https://api.crossref.org/works/10.1109/ICSE-NIER.2017.8",
+      "sha256": "9741edc1dae4a713f43ebdf6a26c27da335f2eb838a440320f92ed9aa34c34be"
+    },
+    {
+      "path": "csc_itzal_preprint.md",
+      "url": "https://arxiv.org/abs/1609.06848",
+      "sha256": "ee113aed87337fd8fb1b6f24435436b0c0d1d36395bfccfe6df96df1d1d206cd"
+    },
+    {
+      "path": "csc_itzal_passages.json",
+      "url": "https://arxiv.org/abs/1609.06848",
+      "sha256": "37e8e6e983a50af362e996176e96c96e13591945e02e7f046b0801a3fb403509"
+    },
+    {
+      "path": "csc_causalsim_passages.json",
+      "url": "https://arxiv.org/abs/2201.01811",
+      "sha256": "31a18f1734d4f52cd1cac6c38947b9b01d8ef4167c7ecc073df3bde56a20c9ee"
+    },
+    {
+      "path": "csc_evidence_scheduling_passages.json",
+      "url": "https://arxiv.org/abs/2609.34376",
+      "sha256": "364091100041371df271bc72619176f474d3f39d34e9e063f79d766bf5675b20"
+    },
+    {
+      "path": "csc_aas_mechanisms.json",
+      "url": "https://arxiv.org/abs/2609.34376",
+      "sha256": "4d2d11b8f383daa25a80f521ee64734abc43d58119b8a3cb3e49bd92a233218f"
+    }
+  ],
+  "failed_retrievals": [
+    "IEEE DOI landing page 10.1109/ICSE-NIER.2017.8; metadata and expanded author preprint used instead"
+  ],
+  "limitations": "Targeted retrieval, not exhaustive literature review; preprints distinguished from peer-reviewed records.",
+  "next_action": "Matched experimental comparison; no positive architectural novelty claim."
+}

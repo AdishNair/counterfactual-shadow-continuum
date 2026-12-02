@@ -1,142 +1,162 @@
 # Counterfactual Shadow Continuum (CSC)
 
-CSC is a research runtime for evaluating alternative decisions beside an
-authoritative production decision path. At each epoch it captures a versioned
-state anchor and event window, executes production once, and evaluates a
-same-action mirror plus up to `K` distinct alternatives without allowing those
-shadow branches to actuate production.
+CSC is a research prototype for inspecting a small, declared set of alternative
+actions without letting those alternatives change the authoritative system.
+At a decision point, CSC records a state anchor, commits exactly one production
+action, then evaluates a same-action mirror and non-actuating alternatives in
+separate branches. It accepts a comparison only when the returned evidence is
+complete and traceable. Otherwise it abstains.
 
-The implemented domain is a deterministic software traffic model for Junction
-J1. Production is authoritative only inside that model. Shadow outcomes are
-estimates: they are not physical observations, factual counterfactuals, or a
-basis for policy learning.
+The repository has two working views of that idea:
 
-## Current research state
+- **Traffic research:** a SUMO-based case study of signal alternatives. It is
+  used to measure alternative-action prediction and ranking error.
+- **Cloud-service demonstration:** a bounded HTTP queueing service whose
+  replica-count alternatives are evaluated in isolated jobs while the
+  authoritative service continues serving requests.
 
-- Cycle 5 is closed. Its immutable local performance archive remains historical
-  evidence from its exact measured source.
-- Cycle 6 is the final systems-validation cycle and is currently executing its
-  frozen controlled-host study.
-- Counterfactual trust remains **Decision D: not established for policy use**.
-- Learning and policy promotion remain **BLOCKED**.
-- Local async coordination and cold/warm workers are implemented. Kubernetes,
-  hostile-code containment, hard real-time behavior, physical traffic validity,
-  process-memory boundedness, and general resource isolation are not established.
+Production is authoritative only in the declared test environment. A mirror is
+not a factual counterfactual, and an alternative is never allowed to actuate
+the production service.
 
-Start with [research/RESEARCH_CONTEXT.md](research/RESEARCH_CONTEXT.md), then
-[research/RESEARCH_STATUS.md](research/RESEARCH_STATUS.md). The claim-to-evidence
-map is [research/CLAIM_EVIDENCE_MATRIX.md](research/CLAIM_EVIDENCE_MATRIX.md).
+## What has been implemented
 
-## Repository map
+- A branch runtime with production, mirror, and alternative-action paths;
+  state, request, image, and result provenance; bounded worker handling; and a
+  fail-closed comparison boundary.
+- A local Docker faculty demo, including a browser console and an injected
+  worker-failure path. Incomplete shadow evidence produces `ABSTAIN` rather
+  than an action.
+- A Kubernetes/OCI demonstration path with digest-pinned images, restricted
+  worker jobs, explicit namespace ownership, readiness checks, and preserved
+  result manifests.
+- SUMO experiments that improved alternative-action ranking on development
+  data using a combined lane-aware, regime-balanced residual method. This is a
+  development finding; it is not yet an independent generalization claim.
+- An external single-node OCI run that kept a two-replica authoritative service
+  available during bounded CSC evaluation and correctly refused a comparison
+  after an injected branch failure.
 
-| Path | Purpose |
-|---|---|
-| `csc/` | Runtime contracts, production/shadow execution, async coordinator, worker pool, storage, safety boundary, and resource instrumentation |
-| `experiments/` | Reproducible campaign runners, pressure/fault helpers, replay, deterministic analysis, and verification |
-| `tests/` | Correctness gates for authority, replay, async behavior, warm-worker reset, queue bounds, storage isolation, and campaign provenance |
-| `configs/` | Small local example configurations |
-| `deployments/` | Docker/K3s deployment intent and optional gVisor patch; configuration is not deployment evidence |
-| `research/` | Canonical research state plus the active Cycle 6 workspace |
-| `research/cycle6/` | Frozen Cycle 6 protocol, review, deployment registry, and eventual results/closure records |
-| `research/evidence/` | Historical cycle evidence retrieved only when needed |
-| `research/archive/` | Superseded reviews and maintenance history; not current authority |
-| `research/tables/`, `research/figures/` | Deterministically generated outputs whose paths are referenced by prior work |
-| `results/` | Local immutable raw experiment archives; excluded from normal Git commits because they are about 1 GiB |
-| `docs/` | Focused architecture and interface notes |
-| `ARCHITECTURE.md` | Current component and data-flow overview |
-| `IMPLEMENTATION_STATUS.md` | What is implemented, tested, measured, or still unvalidated |
-| `RESULTS.md` | Canonical measured-result index and scientific limitations |
-| `AGENTS.md` | Repository rules and documentation authority order |
+The current cloud model is deliberately **not** allowed to recommend scaling:
+an in-cluster measurement found that its preferred replica count disagreed with
+the measured cost-aware best count. Advice remains `ABSTAIN` until a
+cloud-specific calibration and prospective evaluation justify anything else.
 
-## Runtime model
+## What CSC does not claim
 
-An epoch follows this sequence:
+CSC is not a production controller, a physical traffic system, or a general
+cloud autoscaler. The external deployment is a bounded single-node cloud
+observation, not an SLA, multi-node resilience study, or a proof of safe
+counterfactual advice. The traffic findings are simulator-defined, not field
+traffic outcomes. Automatic policy promotion and learning remain blocked.
 
-1. Capture canonical state and verify its SHA-256 identity on hydration.
-2. Select and authorize exactly one production action.
-3. Commit the authoritative production transition.
-4. Admit a mirror first, then distinct alternatives within item and serialized
-   request-byte limits.
-5. Run shadows with cold subprocesses or reset/hydrated warm workers.
-6. Accept only correctly identified, finite, comparable results before deadline.
-7. Record requested, admitted, and completed `K` separately.
-8. Persist optional CFR/branch evidence through a bounded spool with explicit
-   persistence or loss states.
+Current evidence and limits are recorded in
+[research/RESEARCH_STATUS.md](research/RESEARCH_STATUS.md) and
+[research/CLAIM_EVIDENCE_MATRIX.md](research/CLAIM_EVIDENCE_MATRIX.md).
 
-`K` excludes the mirror. The traffic action space has three meaningful actions,
-so its empirical range is K=0, K=1, and K=2.
+## Quick local faculty demo
 
-## Local setup
+### Prerequisites
 
-Python 3.11 or newer is sufficient; the runtime uses the standard library.
+- Python 3.11 or later
+- Docker Desktop with Docker Compose available
+- Port `8765` free on the local machine
+
+From the repository root:
+
+```powershell
+python -m experiments.faculty_demo up --build
+python -m experiments.faculty_demo run --mode docker
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765). The console shows the
+authoritative plan, state anchor, mirror and alternatives, evidence, predicted
+utilities, and the resulting abstention. Each execution writes a new,
+hash-manifested directory under `results/csc-faculty-*/`.
+
+To show the failure boundary, run:
+
+```powershell
+python -m experiments.faculty_demo run --mode docker --fault
+```
+
+One alternative then fails on purpose. The intended result is an incomplete
+comparison and `ABSTAIN`, while the production service still responds before
+and after the shadow work.
+
+Clean up containers and the local demo namespace when finished:
+
+```powershell
+python -m experiments.faculty_demo down
+```
+
+For a short presentation script, use
+[deployments/FACULTY_DEMO.md](deployments/FACULTY_DEMO.md). The external-cloud
+operator script is in
+[research/operational/FACULTY_DEMO_RUN_CARD_20261202.md](research/operational/FACULTY_DEMO_RUN_CARD_20261202.md).
+
+## Optional Kubernetes and OCI demonstration
+
+The Docker Desktop Kubernetes route uses the same branch code in restricted
+Jobs:
+
+```powershell
+python -m experiments.faculty_demo run --mode kubernetes
+python -m experiments.faculty_demo run --mode kubernetes --fault
+```
+
+Remote execution requires a kubeconfig context you control and an already
+published, digest-pinned image. Never commit kubeconfigs, SSH keys, registry
+tokens, or result archives.
+
+```powershell
+$env:KUBECONFIG = "C:\path\to\your-kubeconfig.yaml"
+$image = "ghcr.io/<owner>/csc-faculty@sha256:<image-digest>"
+kubectl --context <your-context> get nodes
+python -m experiments.faculty_demo cloud --scenario live `
+  --context <your-context> --image $image --request-id TEAM-DEMO-001
+```
+
+The `cloud` command checks the frozen run specification and source hashes
+before it changes the cluster. It creates a fresh result directory and refuses
+to issue cloud advice. Do not use it as an autoscaler.
+
+## Reproduce the focused checks
+
+The core runtime uses the standard library. Run the focused cloud/demo checks
+after changing those components:
+
+```powershell
+python -m unittest tests.test_cloud_replica_ranking tests.test_faculty_demo tests.test_cloud_pilot
+```
+
+The wider test suite is available with:
 
 ```powershell
 python -m unittest discover -s tests -v
-python -m csc configs/baseline.json
-python -m csc configs/csc_k1.json
-python -m csc configs/csc_k2.json
 ```
 
-Replay an existing local run with:
+## Repository guide
 
-```powershell
-python -m experiments.replay results/<series>/<run>
-```
+| Path | Contents |
+|---|---|
+| `csc/` | Branch runtime, authority boundary, worker lifecycle, cloud service model, and demo code |
+| `experiments/` | Reproducible studies, analyses, cloud runners, and deterministic result checks |
+| `deployments/` | Docker, Kubernetes, console, and demo instructions |
+| `tests/` | Focused runtime, provenance, failure, and experiment tests |
+| `research/` | Current research status, protocols, paper source, and claim evidence |
+| `results/` | Local immutable run archives; intentionally excluded from Git |
 
-Replay verifies hashes and reconstructs recorded trajectories within the
-declared deterministic boundary. Process timing, operating-system behavior, and
-physical validity remain outside that boundary.
+Read [AGENTS.md](AGENTS.md) before changing research code or interpreting
+results. Historical archives are evidence, not generated examples: create a
+new result directory for every new run and never overwrite an old one.
 
-## Cycle 6 workflow
+## Evidence available to presenters
 
-The active protocol is [research/cycle6/PROTOCOL.md](research/cycle6/PROTOCOL.md).
-It freezes a 70-run Gate A registry: 54 paired factorial runs, 15 targeted
-optional-storage fault runs, and one 10,000-epoch continuous run. The campaign
-must execute from a fully archived source/configuration/analysis closure and be
-verified before interpretation. Gate B requires a real policy-enforcing
-container/Kubernetes environment; manifests or localhost processes cannot count
-as enforcement evidence.
-
-Do not run Cycle 6 conditions ad hoc or overwrite a result directory. Use the
-frozen runner and a new unique output path.
-
-## Evidence and provenance
-
-Raw result archives are append-only research evidence. Each run records its
-configuration and source hashes, workload identity, environment, artifacts,
-production trajectory, resource samples, lifecycle state, and summary. The
-campaign registry and verifier account for failed and unattempted identities as
-well as successful runs.
-
-The default `.gitignore` excludes raw `results/` to keep the source repository
-manageable. See [results/README.md](results/README.md) for handling rules. A
-numerical claim is valid only when it traces to its immutable archive or verified
-derived analysis.
-
-## Scientific and security boundaries
-
-CSC currently supports systems research on local logical decoupling, evidence
-yield, bounded named queues, worker lifecycle, failure behavior, and reproducible
-software trajectories. It does not establish:
-
-- factual or physically valid counterfactual outcomes;
-- decision-time trust or learning benefit;
-- hard real-time safety or zero resource interference;
-- indefinite process-memory boundedness;
-- hostile-container isolation or cloud deployment validation;
-- domain independence, arbitrary K scaling, or production readiness.
-
-Local workers are first-party cooperative processes. Do not execute hostile or
-third-party code through the local worker mode.
-
-## Working with the repository
-
-Follow the authority order in [AGENTS.md](AGENTS.md). Keep runtime code in
-`csc/`, runnable research methods in `experiments/`, current Cycle 6 material in
-`research/cycle6/`, and raw output in a new `results/` directory. Preserve
-negative findings and keep measured-source claims separate from later correctness
-fixes.
-
-The supplied [implementation specification](CSC-Agent-Implementation-Spec.md) is
-the design reference. It describes intended architecture; it is not evidence
-that every capability has been implemented or deployment-validated.
+The latest external-cloud records are intentionally local result archives, not
+Git payloads: `csc-faculty-cloud-normal-d163bff43b`,
+`csc-faculty-cloud-fault-15bde1363f`, and
+`csc-cloud-replica-ranking-1af311d5f7`. Their methods, outcomes, and limits are
+summarized in [research/operational/STATUS.md](research/operational/STATUS.md).
+Ask the project owner for the archived evidence bundle when a presentation needs
+the raw manifests and per-request records.

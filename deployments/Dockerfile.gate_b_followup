@@ -1,0 +1,8 @@
+ARG BASE=csc-cloud-pilot:20261108-o3
+FROM ${BASE}
+USER root
+COPY deployments/gate_b_followup.requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY csc /app/csc
+USER 10001:10001
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

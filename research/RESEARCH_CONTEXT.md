@@ -1,10 +1,73 @@
+# Current publication direction (2026-11-13)
+
+The final direction is an empirical characterization of factual-to-alternative
+reliability transfer. No further scientific pivot or held-out tuning is authorized.
+Prior art makes the broad failure/fallback principle non-novel; the novelty gate
+is PARTIALLY DISTINCT for a narrower temporal case study. The completed 80-episode
+certificate study failed its positive-method criterion. Exploratory diagnosis
+explains conservative episode-max bounds and inherited comparator abstention.
+
+The one final confirmatory attempt stopped on the unchanged host-memory floor.
+148/300 windows are verified; 152 remain uncollected. No partial test effects are
+used. The final prospective-transfer hypothesis is unconfirmed. Outcome D
+(insufficient novelty/evidence for a stronger claim) is the current paper route.
+The canonical manuscript now reports an empirical/artifact case study and has
+compiled to six IEEE pages. Corrected-source sustained validation was preflight-blocked with zero epochs.
+Final six-page rendered PDF inspection passed; no stronger scientific claim follows. Decision D, exclusive production
+actuation and blocked automatic promotion remain.
+
+See [RESEARCH_STATUS.md](RESEARCH_STATUS.md) and the final-publication sections of
+[CSC_ACTION_TRANSFER.md](operational/CSC_ACTION_TRANSFER.md) for source boundaries.
+The context below records preceding campaign states rather than current directions.
+
 # CSC shared research context
 
-**Status:** Canonical current-state context after Cycle 5 closure (2026-10-06). Read this before research work, then read [RESEARCH_STATUS.md](RESEARCH_STATUS.md) and retrieve detailed evidence only when the task requires it.
+Current evidence update (2026-11-12): the user-authorized action-transfer retry
+completed all 80 episodes/240 windows. Frozen analysis found zero full-certificate
+test advice in every model setting, failing the 50% coverage criterion. Only
+29/72 test windows had a beneficial alternative even under the reference oracle,
+limiting a broad negative inference. The prototype has no demonstrated selective
+advice advantage; the general hypothesis remains INCONCLUSIVE. See the leading
+section of `RESEARCH_STATUS.md` for source identities, verified archives, shift
+results and remaining manuscript/demo/sustained tasks. No held-out tuning or
+policy promotion is authorized by these findings.
+
+Current authorized direction (2026-11-12): **Decision v2, reliability-gated
+alternative-action advice**. This new campaign supersedes the earlier closure as
+the work direction, preserving its evidence and handoff. SUMO G0 now passes under
+an explicit exact deterministic comparison contract; a reusable advisory gate
+and worker integration are locally tested. Method superiority and prospective
+mirror value remain unvalidated. Read the current leading section in
+`RESEARCH_STATUS.md` and `operational/CSC_ACTION_TRANSFER.md` for the precise
+source/evidence boundary. Decision D and blocked automatic promotion remain.
+
+Final campaign disposition (2026-11-12): **INCONCLUSIVE** architectural novelty.
+The 324-run J1/cloud queueing comparison and independent 10,000-epoch study
+completed. Conventional whole-set admission helps a constrained cell; mirror-first
+has no consistent advantage. Sustained evidence completeness was 80.15%, with
+275 failures and positive memory trends. Separate bounded Docker memory/PID
+probes passed. A post-collection reservation fix is locally tested (223 gate
+executions) without new performance measurements. The 11-page IEEE manuscript
+is compiled and inspected. See `RESEARCH_STATUS.md` and
+`operational/CSC_SCIENTIFIC_DECISION.md` for exact source/evidence scope.
+Decision D, blocked learning and physical/single-host limitations remain.
+
+Interim implementation update before collection (2026-11-12): the versioned first-party seam
+in `csc/domains.py` now connects the existing async coordinator/worker/ledger/
+gateway/store to both J1 and a cloud replica queueing test world. The 201-test
+source-bound gate passed; two additional analysis tests passed separately.
+This is local software transfer, not a physical cloud experiment or a new SUMO
+campaign. Matched collection is frozen but host-memory safety-blocked; no
+superiority, prospective trust, final verdict, manuscript update or Claude
+handoff is claimed. Read the current section in `RESEARCH_STATUS.md` and
+`research/operational/CSC_ARCHITECTURE_STUDY.md` before interpreting the earlier
+cycle-specific statements below. Decision D and blocked learning remain.
+
+**Status:** Canonical context including bounded Cycle 7 O4/O5 extensions (2026-11-11); historical cycle findings below retain their original scope. Read this before research work, then read [RESEARCH_STATUS.md](RESEARCH_STATUS.md) and retrieve detailed evidence only when the task requires it.
 
 ## CSC in one paragraph
 
-Counterfactual Shadow Continuum (CSC) is a local research prototype for collecting evidence about alternatives to a production decision. At each epoch the coordinator captures a canonical state anchor and a bounded exogenous-event window, commits one action in the authoritative production world, and runs non-actuating branches from the same declared inputs. The only implemented environment is the authored Junction J1 software traffic model. Production results are authoritative only in that environment. Mirror and alternative results are model estimates, not factual physical counterfactuals.
+Counterfactual Shadow Continuum (CSC) is a local research prototype for collecting evidence about alternatives to a production decision. At each epoch the coordinator captures a canonical state anchor and a bounded exogenous-event window, commits one action in the authoritative production world, and runs non-actuating branches from the same declared inputs. Implemented traffic environments include authored Junction J1 and the versioned SUMO straight-intersection adapter. O5 uses independent simulator dynamics for reference evaluation; O4 separately demonstrated an infrastructure CPU-work API on local Kubernetes. Production results are authoritative only within their declared test environment. Mirror and alternative results are model estimates, not factual physical counterfactuals.
 
 ## Terms and boundaries
 

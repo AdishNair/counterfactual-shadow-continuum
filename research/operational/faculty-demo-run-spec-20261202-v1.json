@@ -1,0 +1,59 @@
+{
+  "schema": "csc-faculty-run-spec/1",
+  "protocol": "csc-faculty-demo-execution-contract",
+  "protocol_version": 1,
+  "packet": 1,
+  "created": "2026-12-02",
+  "sources": {
+    "csc/cloud_pilot.py": "a52213a16a815d7848d61d5e10de485268a1f6a6c6e5c83e8865d89cb154697b",
+    "csc/faculty_demo.py": "e0a32280e09076e72023ca0988ecaedcb277b8e654ee40f1a57ab016396f96e4",
+    "deployments/Dockerfile.faculty": "a55c13c07fc29a3d3b201029f588547db5eeb0ff40008c315351f4686ca63edc"
+  },
+  "image": "ghcr.io/adishnair/csc-faculty@sha256:321de5d66bb44343aef3cb42e63804a675fcf0ea0bd782037fba86395c6d9caf",
+  "cluster": {
+    "context": "csc-oci",
+    "node": {
+      "ocpu": 1,
+      "memory_gb": 6,
+      "architecture": "arm64"
+    }
+  },
+  "workload": {
+    "seed": 20261202,
+    "replica_configurations": [1, 2, 3],
+    "production_replicas": 2,
+    "warmup_requests": 5,
+    "measured_requests": 30,
+    "iterations": 50000,
+    "concurrency": 4,
+    "deadline_seconds": 3,
+    "payload_scheme": "csc-faculty-sha256-seed-index-v1",
+    "same_sequence_all_replicas": true,
+    "errors_in_denominator": true
+  },
+  "metrics": {
+    "queue_utility": {
+      "name": "existing_queue_utility",
+      "version": "cloud-sla-queue-resource-v1",
+      "formula": "-(sla_violations + rejected_requests + final_queue + 0.1 * replica_seconds)",
+      "unit": "model cost units",
+      "source": "csc/compare.py:utility"
+    },
+    "measured_http": {
+      "name": "measured_http_latency",
+      "unit": "seconds",
+      "denominator": "attempted_requests_including_errors",
+      "report": "p95 with successful and attempted counts"
+    }
+  },
+  "budget": {
+    "rehearsal": 1,
+    "recorded_normal_run": 1,
+    "recorded_fault_run": 1,
+    "live_demonstration": 1
+  },
+  "safety": {
+    "available_bytes_floor": 2147483648,
+    "startup_reserve_bytes": 402653184
+  }
+}

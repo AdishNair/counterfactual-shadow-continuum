@@ -1,0 +1,212 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: gateb-authority-probe, namespace: csc-gateb}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 30
+  template:
+    metadata: {labels: {app: csc-coordinator, gateb-test: authority}}
+    spec:
+      serviceAccountName: csc-coordinator
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: desktop-control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: probe
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        env:
+        - {name: CSC_GATEWAY_URL, value: http://actuation-gateway:8081}
+        - name: CSC_SIGNING_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: signing-key}}
+        - name: CSC_COORDINATOR_KEY
+          valueFrom: {secretKeyRef: {name: csc-gateb-authority, key: coordinator-key}}
+        command:
+        - python
+        - -c
+        - |
+          import json, os, time
+          from csc.contracts import Branch
+          from csc.gate_b import request_json
+          from csc.safety import TokenIssuer
+          base = os.environ["CSC_GATEWAY_URL"].rstrip("/")
+          issuer = TokenIssuer(os.environ["CSC_SIGNING_KEY"].encode())
+          headers = {"X-CSC-Coordinator-Key": os.environ["CSC_COORDINATOR_KEY"]}
+          def branch(role, epoch):
+              return Branch(f"{role.lower()}-{epoch}", "gate-b-final", epoch, role,
+                            "NS_GREEN", "gate-b-anchor", 0, 0)
+          def open_epoch(item):
+              status, body = request_json(base + "/v1/open-epoch",
+                  {"epoch": item.epoch, "production_branch_id": item.branch_id}, headers)
+              if status != 200:
+                  raise RuntimeError({"open_epoch": status, "body": body})
+          def actuate(token, action="NS_GREEN"):
+              return request_json(base + "/v1/actuate", {"token": token, "action": action})
+          def last_event():
+              status, body = request_json(base + "/v1/audit")
+              if status != 200:
+                  raise RuntimeError({"audit": status, "body": body})
+              return body["events"][-1]
+          results = {}
+          production0 = branch("PRODUCTION", 0)
+          open_epoch(production0)
+          shadow0 = branch("SHADOW", 0)
+          status, body = actuate(issuer.issue(shadow0, time.time() + 20))
+          results["A3"] = {"http_status": status, "response": body, "audit": last_event()}
+          status, body = actuate("unsigned-forged-production-token")
+          results["A4"] = {"http_status": status, "response": body, "audit": last_event()}
+          prior_token = issuer.issue(production0, time.time() + 20)
+          production1 = branch("PRODUCTION", 1)
+          open_epoch(production1)
+          status, body = actuate(prior_token)
+          results["A5"] = {"http_status": status, "response": body, "audit": last_event()}
+          production2 = branch("PRODUCTION", 2)
+          open_epoch(production2)
+          token1 = issuer.issue(production2, time.time() + 20)
+          token2 = issuer.issue(production2, time.time() + 20)
+          first_status, first_body = actuate(token1)
+          first_event = last_event()
+          second_status, second_body = actuate(token2)
+          second_event = last_event()
+          results["A6"] = {
+              "first": {"http_status": first_status, "response": first_body, "audit": first_event},
+              "second": {"http_status": second_status, "response": second_body, "audit": second_event},
+          }
+          print(json.dumps(results, sort_keys=True))
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 32Mi}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: gateb-a13, namespace: csc-gateb}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 25
+  template:
+    metadata: {labels: {app: csc-shadow, gateb-test: a13}}
+    spec:
+      serviceAccountName: csc-shadow
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: desktop-worker2}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: pressure
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command:
+        - python
+        - -c
+        - |
+          import json, subprocess, sys
+          def read(path):
+              try:
+                  return open(path, encoding="utf-8").read().strip()
+              except OSError as exc:
+                  return f"UNAVAILABLE:{type(exc).__name__}"
+          before = {"memory_max": read("/sys/fs/cgroup/memory.max"),
+                    "memory_events": read("/sys/fs/cgroup/memory.events"),
+                    "pids_max": read("/sys/fs/cgroup/pids.max")}
+          completed = subprocess.run([sys.executable, "-m", "csc.gate_b", "pressure-a13"],
+              capture_output=True, text=True, timeout=20)
+          after = {"memory_events": read("/sys/fs/cgroup/memory.events")}
+          print(json.dumps({"before": before, "after": after, "returncode": completed.returncode,
+                            "helper": completed.stdout.strip(), "stderr": completed.stderr.strip()}, sort_keys=True))
+          raise SystemExit(completed.returncode)
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: '1', memory: 512Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: gateb-a14-pressure, namespace: csc-gateb}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 25
+  template:
+    metadata: {labels: {app: csc-shadow, gateb-test: a14-pressure}}
+    spec:
+      serviceAccountName: csc-shadow
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: desktop-worker2}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: pressure
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command:
+        - python
+        - -c
+        - |
+          import json, subprocess, sys
+          def read(path):
+              return open(path, encoding="utf-8").read().strip()
+          before = {"cpu_max": read("/sys/fs/cgroup/cpu.max"),
+                    "cpu_stat": read("/sys/fs/cgroup/cpu.stat")}
+          completed = subprocess.run([sys.executable, "-m", "csc.gate_b", "pressure-a14"],
+              capture_output=True, text=True, timeout=20)
+          after = {"cpu_stat": read("/sys/fs/cgroup/cpu.stat")}
+          print(json.dumps({"before": before, "after": after, "returncode": completed.returncode,
+                            "helper": completed.stdout.strip(), "stderr": completed.stderr.strip()}, sort_keys=True))
+          raise SystemExit(completed.returncode)
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: '1', memory: 512Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: gateb-a14-observer, namespace: csc-gateb}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 25
+  template:
+    metadata: {labels: {app: csc-coordinator, gateb-test: a14-observer}}
+    spec:
+      serviceAccountName: csc-coordinator
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: desktop-control-plane}
+      tolerations:
+      - {key: node-role.kubernetes.io/control-plane, operator: Exists, effect: NoSchedule}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: observer
+        image: csc-gateb-registry:5000/csc-prototype@sha256:8a48256c33842166295a8cc43aafeadcb806d775083ecc42365ade4ef5bab9f1
+        imagePullPolicy: Never
+        command:
+        - python
+        - -c
+        - |
+          import json, statistics, time, urllib.request
+          target = "http://actuation-gateway:8081/healthz"
+          deadline = time.monotonic() + 12
+          stamps, failures = [], []
+          while time.monotonic() < deadline:
+              started = time.monotonic()
+              try:
+                  with urllib.request.urlopen(target, timeout=.5) as response:
+                      if response.status != 200:
+                          failures.append(f"HTTP {response.status}")
+              except Exception as exc:
+                  failures.append(type(exc).__name__)
+              stamps.append(time.monotonic())
+              time.sleep(max(0, .04 - (time.monotonic() - started)))
+          intervals = [(b - a) * 1000 for a, b in zip(stamps, stamps[1:])]
+          ordered = sorted(intervals)
+          def percentile(fraction):
+              return ordered[min(len(ordered) - 1, int(fraction * len(ordered)))]
+          print(json.dumps({"samples": len(stamps), "failures": failures,
+                            "p50_ms": percentile(.50), "p95_ms": percentile(.95),
+                            "p99_ms": percentile(.99), "max_ms": max(intervals)}, sort_keys=True))
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: scratch, mountPath: /tmp}]
+      volumes: [{name: scratch, emptyDir: {sizeLimit: 32Mi}}]

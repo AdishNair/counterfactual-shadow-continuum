@@ -1,0 +1,14 @@
+{
+  "schema": "csc-cloud-replica-ranking/1",
+  "context": "csc-oci",
+  "image": "ghcr.io/adishnair/csc-faculty@sha256:321de5d66bb44343aef3cb42e63804a675fcf0ea0bd782037fba86395c6d9caf",
+  "seed": 20261202,
+  "replicas": [1, 2, 3],
+  "warmup_requests": 5,
+  "measured_requests": 30,
+  "iterations": 50000,
+  "concurrency": 4,
+  "deadline_seconds": 3,
+  "source_sha256": "5f22ac56f0b9aa47a6e9327f23c1ca25ce577502204f74aaa83f977b0e790de5",
+  "objective": "Measured service utility is -(request errors + 0.1 * configured replicas * measured wall seconds); it is intentionally distinct from CSC queue-model utility."
+}

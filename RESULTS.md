@@ -1,6 +1,107 @@
 # Results from this workspace
 
+## Current evidence update (2026-12-02)
+
+- **Completed external cloud worker demonstration:**
+  `results/csc-faculty-403339c09a/` is a passed, hash-verified external
+  single-node Kubernetes run. Three pinned-image remote worker Jobs completed;
+  the comparison stayed advisory-only and the authoritative service was not
+  remotely actuated.
+- **Completed failure-path demonstration:**
+  `results/csc-faculty-f0a0db8c5c/` is a passed, hash-verified injected worker
+  failure. The comparison returned an error for missing evidence rather than
+  producing advice.
+- **Not a completed advisory study:** prospective-risk runs
+  `csc-risk-prospective-evaluation-20261202-v1`, `-v2`, and `-v3` are
+  incomplete. They must not be pooled, analysed, or cited for coverage, harm,
+  calibration, or utility.
+- **Gate B clarification:** the original A1--A14 table remains historical
+  frozen evidence. Its later follow-up independently reports A6/A7/A8/A12/A14
+  PASS, A13 INCONCLUSIVE, and A13 PID NOT TESTED. It does not rewrite the
+  original table.
+
+The shareable current summary is
+`research/operational/CLAUDE_CURRENT_STATUS_20261202.md`.
+
+## Completed cross-domain campaign (2026-11-12)
+
+**Architectural verdict: INCONCLUSIVE.** See
+`research/operational/CSC_SCIENTIFIC_DECISION.md` for exact methods and limitations.
+
+- `results/csc-architecture-evaluation-20261112-v3/`: 324 completed runs,
+  six independent workload seeds, two software domains, 9,720 production epochs,
+  18,821 replayed branches, no trajectory mismatch or observed unauthorized mutation.
+- Conventional whole-set admission completed 24.67%/23.33% of original measured
+  sets in constrained traffic/cloud cells versus zero for FIFO/EDF/mirror-first.
+  Exact paired 95% descriptive intervals on gains: 24.0–26.0/22.0–24.0 percentage
+  points. This is conventional admission value, not established CSC novelty.
+  Use `results/csc-architecture-exact-20261112-v1/` for exact zero-endpoint handling.
+- `results/csc-sustained-evaluation-20261112-v1/`: new independent 10,000-epoch
+  condition, 7,614/9,500 (80.15%) complete measured sets, 2,377 drops and 275
+  failures. Source-aware replay checked 37,348 traces with zero mismatch. Late
+  RSS/Python trends +218.30/+3.661 bytes/epoch do not establish a plateau.
+- `results/csc-quota-evaluation-20261112-v1/`: actual 64-MiB memory/OOM and 16-PID
+  EAGAIN enforcement with a surviving external observer; both owned containers
+  removed. Earlier Kubernetes memory/PID dispositions remain unchanged.
+- The post-collection reservation fix is locally tested only; no failed run was
+  replaced, no old protocol changed and no corrected-source long run substituted.
+- The existing IEEE manuscript/PDF is updated, compiled to 11 pages and visually
+  inspected; `results/csc-paper-build-20261112-v2/` records its pinned inputs.
+  Decision D, blocked learning, single-host and physical-validity restrictions remain.
+
 ## Current evidence boundary
+
+## Cycle 7 O5 independent simulator comparison (2026-11-11)
+
+Frozen protocol `research/cycle7/o5/frozen-protocol.json` preceded the single
+confirmatory campaign `results/o5-sumo-evaluation-20261111T132947-f9fb82ac/`.
+Six seed clusters, six scenarios, two horizons, two policies and six modes
+produced 864 complete executions with zero paired production-trace mismatches.
+Alternative queue MAE was 2.029 vehicles versus persistence 3.841 (47.18% lower);
+paired seed-bootstrap reduction interval was 1.088–2.647 vehicles. Best-action
+agreement was 77.78%, simulation-derived regret 0.235 vehicles, and mirror MAE
+2.343 vehicles. Persistence won the 20-s restriction cell; hidden demand-change
+error increased at 40 s; async did not reduce mean commit latency. Complete
+condition/uncertainty data and generated IEEE assets are indexed by
+`research/cycle7/o5/paper-export.json`. Development failures remain archived and
+are not confirmatory observations. This supports only the frozen simulator
+comparison; physical causal validity, Decision D and blocked learning are unchanged.
+
+## Cycle 6 Gate A systems closure (2026-10-07)
+
+Cycle 6 systems results come only from `results/cycle6-gate-a/local-20261007-v3/`,
+final archived execution identity
+`0f54874839f58ed2ecdea80ce94a9f585c61ff5bbeebd53787e5f77dac89bb82`,
+Git commit `b3d2a39`. This is distinct from Cycle 5's pre-correction performance
+archive, later v5 correctness-only source, and precollection/correction closures.
+Frozen verification/replay verified 69 short executions, 30,000 production epochs,
+65,207 branch replays, matching paired production/workload hashes, zero replay
+mismatches, and zero observed unauthorized mutations.
+
+Warm K=2 complete requested-set evidence had medians 96.22% normal, 95.78% CPU,
+96.00% memory, and 93.11% storage pressure. It fell to 0.22% at 120 ms assignment
+delay and 0% at 400 ms. The one-slot condition retained about 96% mirrors but no
+complete K=1/K=2 evidence, supporting mirror-first reduction only in that tested
+case. Physical executor high-water was 12 tasks and 43,268 serialized request
+bytes, below configured limits and with no admission rejections; those bytes are
+payload accounting, not resident memory. The worst observed cadence interval was
+61.757 ms under warm K=2 storage pressure, so no robust/uniform or hard-real-time
+cadence claim is supported.
+
+All optional-storage-fault runs retained their 200 production epochs. Under
+sustained optional-store unavailability, the bounded spool exhausted and durable
+complete evidence fell to zero while production continued. This is improved
+logical optional-evidence isolation under the tested fault model compared with
+Cycle 5's transient append failure that could abort production; it is not
+whole-disk tolerance, exactly-once persistence, or production readiness.
+
+The preregistered 10,000-epoch continuous identity was attempted but stopped at
+the frozen 2 GiB memory preflight (1,812,451,328 bytes available), before any
+production epoch. It is PRE-FLIGHT BLOCKED / NOT TESTED, despite raw launcher
+status `FAILED`; the frozen identity cannot be reused. Consequently, Cycle 6
+does not establish the 9,500-epoch >=90% criterion, a long-run memory plateau,
+or indefinitely bounded memory. See `research/cycle6/` for final tables, review,
+claim disposition, and governance record.
 
 Cycle 5 performance numbers in this file come only from the immutable 86-run
 archive `results/cycle5-async/local-20261006-v1/` and its pre-correction source

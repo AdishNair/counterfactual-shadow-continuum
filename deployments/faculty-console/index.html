@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CSC Faculty Console</title>
+  <link rel="stylesheet" href="console.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to console content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="brand-copy">
+        <span class="brand-kicker">CSC · Faculty Console</span>
+        <span class="brand-name">Counterfactual Shadow Continuum</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="top-run" class="top-run mono">Run: Unavailable</span>
+      <span id="connection-pill" class="pill neutral">Connecting</span>
+      <span id="last-updated" class="top-time mono">No successful fetch</span>
+      <button id="refresh-button" class="button" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" aria-label="Console views">
+      <div class="sidebar-label">Review</div>
+      <button class="nav-item is-active" type="button" data-view="overview" aria-current="page">Overview</button>
+      <button class="nav-item" type="button" data-view="decisions">Decisions</button>
+      <button class="nav-item" type="button" data-view="comparison">Comparison</button>
+      <button class="nav-item" type="button" data-view="reliability">Reliability</button>
+      <button class="nav-item" type="button" data-view="infrastructure">Infrastructure</button>
+      <button class="nav-item" type="button" data-view="research">Research</button>
+      <div class="sidebar-foot">
+        <div class="source-line"><span class="source-dot" aria-hidden="true"></span><span class="mono">GET /api/demo · 3 s</span></div>
+        <p>Production is authoritative. Mirrors and shadows remain estimates.</p>
+      </div>
+    </nav>
+
+    <main id="main" class="main" tabindex="-1">
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section class="view" data-view-panel="overview" aria-labelledby="overview-title">
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Run overview</p>
+            <h1 id="overview-title" tabindex="-1">Faculty review</h1>
+            <p class="lede">A read-only view of one production decision, its estimated branches, and the evidence returned by the faculty demo service.</p>
+          </div>
+          <div id="overview-state" class="view-state"></div>
+        </div>
+
+        <div class="grid two">
+          <section id="identity-panel" class="panel" aria-labelledby="identity-title">
+            <div class="panel-head">
+              <h2 id="identity-title">Run identity</h2>
+              <span class="panel-note">service metadata</span>
+            </div>
+            <div id="identity-list"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="overview-advice-title">
+            <div class="panel-head">
+              <h2 id="overview-advice-title">Advisory summary</h2>
+              <span class="panel-note">estimated recommendation</span>
+            </div>
+            <div id="overview-advice"></div>
+          </section>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="overview-production-title">
+            <div class="panel-head">
+              <h2 id="overview-production-title">Production observation · actual</h2>
+              <span class="panel-note">authoritative</span>
+            </div>
+            <div id="overview-production"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="guided-title">
+            <div class="panel-head">
+              <h2 id="guided-title">Guided review</h2>
+              <span class="panel-note">seven steps</span>
+            </div>
+            <ol id="guided-steps" class="guided" aria-label="Guided review steps"></ol>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="history-title">
+          <div class="panel-head">
+            <h2 id="history-title">Run history</h2>
+            <span class="panel-note">embedded in this response only</span>
+          </div>
+          <div id="history"></div>
+        </section>
+
+        <aside class="tip">Production is the only authoritative branch. Mirror and shadow rows are estimated outcomes. Missing fields remain unavailable rather than being filled with defaults.</aside>
+        <div id="overview-raw" class="raw-host"></div>
+      </section>
+
+      <section class="view" data-view-panel="decisions" aria-labelledby="decisions-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Decisions</p>
+            <h1 id="decisions-title" tabindex="-1">Production &amp; advice</h1>
+            <p class="lede">Read the committed production observation separately from the advisory output and the branch records.</p>
+          </div>
+          <div id="decisions-state" class="view-state"></div>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="production-facts-title">
+            <div class="panel-head">
+              <h2 id="production-facts-title">Production branch · actual</h2>
+              <span class="panel-note">authoritative observation</span>
+            </div>
+            <div id="production-facts"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="transition-title">
+            <div class="panel-head">
+              <h2 id="transition-title">State transition</h2>
+              <span class="panel-note">before → after</span>
+            </div>
+            <div class="split">
+              <div>
+                <h3>Before</h3>
+                <div id="production-before"></div>
+              </div>
+              <div>
+                <h3>After</h3>
+                <div id="production-after"></div>
+              </div>
+            </div>
+            <h3 class="subhead">Unchanged</h3>
+            <div id="production-unchanged"></div>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="production-metrics-title">
+          <div class="panel-head">
+            <h2 id="production-metrics-title">Production metrics</h2>
+            <span class="panel-note">reported values only</span>
+          </div>
+          <div id="production-metrics"></div>
+        </section>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="advice-detail-title">
+            <div class="panel-head">
+              <h2 id="advice-detail-title">Advisory output</h2>
+              <span class="panel-note">not a production observation</span>
+            </div>
+            <div id="advice-detail"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="branch-ledger-title">
+            <div class="panel-head">
+              <h2 id="branch-ledger-title">Branch ledger</h2>
+              <span class="panel-note">roles and placement</span>
+            </div>
+            <div id="branch-ledger"></div>
+          </section>
+        </div>
+
+        <aside class="tip">The production panel draws the actual branch. The advisory panel draws the recommendation supplied by the service; it is not proof of an actuation.</aside>
+        <div id="decisions-raw" class="raw-host"></div>
+      </section>
+
+      <section class="view" data-view-panel="comparison" aria-labelledby="comparison-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Comparison</p>
+            <h1 id="comparison-title" tabindex="-1">Estimated outcomes</h1>
+            <p class="lede">Mirror and shadow rows are estimates. The comparison does not change production state.</p>
+          </div>
+          <div id="comparison-state" class="view-state"></div>
+        </div>
+
+        <section class="panel" aria-labelledby="comparison-table-title">
+          <div class="panel-head">
+            <h2 id="comparison-table-title">Branch outcomes</h2>
+            <span class="panel-note">scaled bars appear only with numeric advantage</span>
+          </div>
+          <p id="comparison-note" class="hint"></p>
+          <div id="comparison-table"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="branch-evidence-title">
+          <div class="panel-head">
+            <h2 id="branch-evidence-title">Evidence, placement &amp; errors</h2>
+            <span class="panel-note">expanded per branch</span>
+          </div>
+          <div id="comparison-evidence"></div>
+        </section>
+
+        <aside class="tip">A negative bar is a negative reported advantage, not a measured production loss. The zero line is fixed at the centre of the reported advantage scale.</aside>
+        <div id="comparison-raw" class="raw-host"></div>
+      </section>
+
+      <section class="view" data-view-panel="reliability" aria-labelledby="reliability-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Reliability</p>
+            <h1 id="reliability-title" tabindex="-1">Evidence &amp; audit</h1>
+            <p class="lede">Reported evidence, immutable-state checks, errors, and service events. Missing evidence is not evidence of success.</p>
+          </div>
+          <div id="reliability-state" class="view-state"></div>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="evidence-ledger-title">
+            <div class="panel-head">
+              <h2 id="evidence-ledger-title">Evidence ledger</h2>
+              <span class="panel-note">per branch</span>
+            </div>
+            <div id="evidence-ledger"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="production-audit-title">
+            <div class="panel-head">
+              <h2 id="production-audit-title">Production audit</h2>
+              <span class="panel-note">as returned</span>
+            </div>
+            <div id="production-audit"></div>
+          </section>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="unchanged-check-title">
+            <div class="panel-head">
+              <h2 id="unchanged-check-title">Unchanged state check</h2>
+              <span class="panel-note">reported field</span>
+            </div>
+            <div id="unchanged-check"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="reliability-errors-title">
+            <div class="panel-head">
+              <h2 id="reliability-errors-title">Reported branch errors</h2>
+              <span class="panel-note">non-empty values only</span>
+            </div>
+            <div id="reliability-errors"></div>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="reliability-events-title">
+          <div class="panel-head">
+            <h2 id="reliability-events-title">Service events</h2>
+            <span class="panel-note">top-level event stream</span>
+          </div>
+          <div id="reliability-events"></div>
+        </section>
+
+        <aside class="tip">Audit entries and worker evidence keep their backend provenance. This console does not infer a pass from an absent field.</aside>
+        <div id="reliability-raw" class="raw-host"></div>
+      </section>
+
+      <section class="view" data-view-panel="infrastructure" aria-labelledby="infrastructure-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Infrastructure</p>
+            <h1 id="infrastructure-title" tabindex="-1">Reported containers &amp; jobs</h1>
+            <p class="lede">Container, job, pod and event records supplied by the demo service. This console does not query Docker or Kubernetes directly.</p>
+          </div>
+          <div id="infrastructure-state" class="view-state"></div>
+        </div>
+
+        <section class="panel" aria-labelledby="infra-scope-title">
+          <div class="panel-head">
+            <h2 id="infra-scope-title">Reported scope</h2>
+            <span class="panel-note">service and namespace</span>
+          </div>
+          <div id="infra-scope"></div>
+        </section>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="containers-title">
+            <div class="panel-head">
+              <h2 id="containers-title">Containers</h2>
+              <span class="panel-note">objects as returned</span>
+            </div>
+            <div id="infra-containers"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="jobs-title">
+            <div class="panel-head">
+              <h2 id="jobs-title">Jobs</h2>
+              <span class="panel-note">objects as returned</span>
+            </div>
+            <div id="infra-jobs"></div>
+          </section>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="pods-title">
+            <div class="panel-head">
+              <h2 id="pods-title">Pods</h2>
+              <span class="panel-note">objects as returned</span>
+            </div>
+            <div id="infra-pods"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="infra-events-title">
+            <div class="panel-head">
+              <h2 id="infra-events-title">Infrastructure events</h2>
+              <span class="panel-note">objects as returned</span>
+            </div>
+            <div id="infra-events"></div>
+          </section>
+        </div>
+
+        <aside class="tip">A missing infrastructure list is shown as unavailable. It is not rendered as an empty cluster or a zero count.</aside>
+        <div id="infrastructure-raw" class="raw-host"></div>
+      </section>
+
+      <section class="view" data-view-panel="research" aria-labelledby="research-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="eyebrow">Research</p>
+            <h1 id="research-title" tabindex="-1">Offline SUMO research</h1>
+            <p class="lede">Research payloads returned alongside the demo run. These are simulation results, not live production telemetry.</p>
+          </div>
+          <div id="research-state" class="view-state"></div>
+        </div>
+
+        <div class="grid two">
+          <section class="panel" aria-labelledby="research-independent-title">
+            <div class="panel-head">
+              <h2 id="research-independent-title">Independent research</h2>
+              <span class="badge warning">Offline SUMO</span>
+            </div>
+            <p class="panel-note">Simulation evidence, not production observation.</p>
+            <div id="research-independent"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="research-development-title">
+            <div class="panel-head">
+              <h2 id="research-development-title">Development research</h2>
+              <span class="badge warning">Offline SUMO</span>
+            </div>
+            <p class="panel-note">Simulation evidence, not production observation.</p>
+            <div id="research-development"></div>
+          </section>
+        </div>
+
+        <aside class="tip">Offline SUMO research is labelled separately from the authoritative production observation. It should not be promoted to a live result by this console.</aside>
+        <div id="research-raw" class="raw-host"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <span>Counterfactual Shadow Continuum · Faculty review</span>
+    <span class="mono">Read-only surface · no actuation controls</span>
+  </footer>
+
+  <script src="console.js" defer></script>
+</body>
+</html>

@@ -1,7 +1,50 @@
 # Minimal CSC/domain interface
 
-**Status:** Proposed architectural contract, 2026-10-06. Traffic remains the only
-implemented domain. No adapter extraction or second domain is claimed.
+**Status:** Versioned first-party seam implemented and locally tested,
+2026-11-12. Comparative benefit and cloud deployment remain unestablished.
+
+## Implemented boundary (2026-11-12)
+
+`csc/domains.py` allowlists `traffic-j1-v1` and `cloud-replicas-v1`; serialized
+inputs cannot select arbitrary imports. `csc/cloud_domain.py` supplies cloud
+state, events, replica actions, a queueing test world and a fluid estimator.
+Both domains use the existing asynchronous coordinator, BranchManager,
+cold/warm worker entrypoint and reset checks, PendingShadowLedger, comparison,
+storage and production gateway. Cloud synchronous execution is rejected;
+legacy traffic synchronous execution remains available.
+
+Legacy anchors retain schema 1; cloud anchors use schema 2 with a domain ID.
+Branch/config domain IDs default to J1 for legacy callers. Runtime manifests
+declare source-contract version 2 with adapter dependencies; the verifier retains
+the exact version-1 dependency closure for legacy manifests. Meaningful K limits
+derive from each domain's action set. Cloud actions select 1/2/3 replicas with a
+two-tick scaling delay. One tick is one second, request work is CPU-seconds,
+throughput is requests/second, latency is seconds and resource use replica-seconds.
+The declared utility is normalized cost, not money. Latency summaries condition
+on completed requests; zero-completion summaries use zero sentinels that must be
+read with `completed_requests`/`final_queue`, never as zero-latency service.
+
+Cloud inputs are realized workload replay, not a future-arrival forecast.
+Production is authoritative only in the software world. The earlier O4 HTTP
+pilot and O5 SUMO harness remain separate implementations and are not
+retroactively reclassified as shared worker-core experiments.
+
+Evidence: `results/csc-core-gate-20261111-v1/gate.json` records 201 tests passing
+with unchanged sources (79.439 s test time). Six adapter tests exercise real
+cold/warm agreement, recycling, authority, scaling, malformed inputs, evidence
+loss, trajectory equality and source-checked replay. Two campaign analysis tests
+passed separately. The frozen design is
+`results/csc-architecture-freeze-20261112-v3/frozen.json`. The 324-run comparison
+has now completed with exact production/workload trajectory agreement in both
+domains. V2 remains unchanged and was superseded before collection to make the
+scheduler workloads discriminate. The independent long run reached 80.15%
+complete measured sets and exposed 275 failures. A reservation correction is
+post-collection/local-test evidence only; reproduce measurements from copied v3
+source. Full disposition: `research/operational/CSC_SCIENTIFIC_DECISION.md`.
+
+The remaining sections preserve the original 2026-10-06 proposal and readiness
+assessment. They describe the starting point and broader intended contract,
+not the full validation status of the implemented seam above.
 
 ## Question, evidence and method
 
@@ -14,6 +57,15 @@ CodeGraph/source survey of `csc/contracts.py`, `csc/branches.py`,
 performed for this artifact.
 
 ## Proposed contract
+
+O5 implementation note (2026-11-11): `csc/sumo_adapter.py` now implements a
+specialized `sumo-j1-straight-v1` seam using existing J1 state/anchor types and
+the existing production gateway. It records current queues and past-rate
+forecasts, executes capability-bound SUMO production, and gives pure predictors
+only serialized aggregates. A separate trusted evaluator owns microscopic
+state/future demand for offline references. This does not implement the general
+plugin contract below or demonstrate a second domain. See the frozen
+`research/operational/O5_SUMO_PROTOCOL.md` and canonical research status for evidence.
 
 | Domain responsibility | Minimal interface and invariant |
 |---|---|

@@ -53,6 +53,9 @@ class Anchor:
         if hashlib.sha256(self.payload).hexdigest() != self.snapshot_id:
             raise ValueError("anchor hash mismatch")
         obj = json.loads(self.payload)
+        if obj["schema_version"] == 2:
+            from .domains import decode_state
+            return decode_state(obj["domain_id"], obj["state"])
         state = State(**obj["state"]).validate()
         if obj["schema_version"] != 1:
             raise ValueError("unsupported anchor schema")
@@ -71,6 +74,14 @@ class Anchor:
 class StateCaptureEngine:
     def capture(self, state, experiment_id, epoch):
         state.validate()
+        from .domains import TRAFFIC, decode_state
+        domain = getattr(state, "domain_id", TRAFFIC)
+        if domain != TRAFFIC:
+            decode_state(domain, asdict(state))
+            payload = canonical({"schema_version": 2, "domain_id": domain,
+                                 "experiment_id": experiment_id, "epoch": epoch,
+                                 "decision_time": state.input_sequence_watermark + 1, "state": asdict(state)})
+            return Anchor(hashlib.sha256(payload).hexdigest(), payload)
         payload = canonical({"schema_version": 1, "experiment_id": experiment_id,
                              "epoch": epoch, "decision_time": state.input_sequence_watermark + 1,
                              "state": asdict(state)})
@@ -109,9 +120,11 @@ class Branch:
     parent_snapshot_id: str
     start_sequence: int
     end_sequence: int
+    domain_id: str = "traffic-j1-v1"
 
     def __post_init__(self):
-        if self.role not in ROLES or self.action not in ACTIONS:
+        from .domains import actions
+        if self.role not in ROLES or self.action not in actions(self.domain_id):
             raise ValueError("invalid branch role/action")
 
 
@@ -162,8 +175,23 @@ class Config:
     evidence_spool_max_bytes: int = 16 * 1024 * 1024
     evidence_spool_max_attempts: int = 3
     evidence_spool_drain_s: float = 1
+    domain_id: str = "traffic-j1-v1"
+    admission_policy: str = "mirror_first"
+    evidence_deadline_pattern_s: list = field(default_factory=list)
+    intervention_transition_credit: float = 0
 
     def validate(self):
+        from .domains import actions
+        admissible = actions(self.domain_id)
+        if (type(self.intervention_transition_credit) not in (int,float) or
+                not math.isfinite(self.intervention_transition_credit) or not 0<=self.intervention_transition_credit<=1):
+            raise ValueError('invalid intervention model transition credit')
+        if self.admission_policy not in ("mirror_first", "fifo", "complete_set", "edf"):
+            raise ValueError("unsupported admission policy")
+        if (not isinstance(self.evidence_deadline_pattern_s, list) or len(self.evidence_deadline_pattern_s) > 64 or
+                any(type(x) not in (int, float) or not math.isfinite(x) or not 0 < x <= 60
+                    for x in self.evidence_deadline_pattern_s)):
+            raise ValueError("invalid evidence deadline pattern")
         if self.schema_version != 1:
             raise ValueError("unsupported config version")
         for name in ("duration_epochs", "horizon_ticks", "shadow_count", "mirror_count",
@@ -172,8 +200,8 @@ class Config:
                 raise ValueError(f"{name} must be a nonnegative integer")
         if not 0 < self.duration_epochs <= 100000 or not 0 < self.horizon_ticks <= 1000:
             raise ValueError("duration/horizon outside bounded prototype limits")
-        if self.warmup_epochs >= self.duration_epochs or self.shadow_count > 2 or self.mirror_count > 2:
-            raise ValueError("invalid warmup or branch count (at most two distinct alternatives)")
+        if self.warmup_epochs >= self.duration_epochs or self.shadow_count >= len(admissible) or self.mirror_count > 2:
+            raise ValueError("invalid warmup or branch count for the domain action set")
         if self.workload_profile not in ("light", "peak", "incident"):
             raise ValueError("unknown workload")
         if self.production_policy not in ("queue", "fixed", "predictive"):

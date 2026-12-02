@@ -1,0 +1,39 @@
+{
+  "status": "development dispositions before interpretation of held-out results",
+  "question": "Which integration checks legitimately permit confirmatory SUMO collection?",
+  "method": "focused tests, live signals, saved-state paired trajectories and bounded reset diagnoses",
+  "evidence_paths": {
+    "condition-smoke-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-condition-smoke-20261111T132842-38b93dd0",
+    "development-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-development-20261111T132709-2abb6b9d",
+    "evaluation-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-evaluation-20261111T132947-f9fb82ac",
+    "local-checks-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-local-checks-20261111T131359-5099dc53",
+    "reset-actions-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-reset-actions-20261111T132454-38b23e6d",
+    "reset-diagnosis-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-reset-diagnosis-20261111T132355-64ce5948",
+    "reset-diagnosis-v2-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-reset-diagnosis-v2-20261111T132419-78a6a244",
+    "sequential-reset-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-sequential-reset-20261111T132522-0f10364f",
+    "smoke-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-smoke-20261111T131935-ad5745ae",
+    "smoke-v2-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-smoke-v2-20261111T132151-6054f733",
+    "smoke-v3-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-smoke-v3-20261111T132255-c90eb660",
+    "smoke-v4-path.txt": "C:\\Users\\Adish\\HelloCode\\CC_CP\\results\\o5-sumo-smoke-v4-20261111T132634-189ac465"
+  },
+  "findings": {
+    "smoke_1": "FAILED: ephemeral online signal program ignored; same-action trace mismatch and collisions",
+    "smoke_2": "RAW PASSED BUT INVALID: appended signal program had no controlled links; equality alone did not exercise actions; excluded from acceptance, not rewritten",
+    "smoke_3": "FAILED: correctly bound persistent signals exposed collisions under successive in-process loadState branches",
+    "diagnosis": "Fresh loadState worked per action, but NS/EW/BALANCED sequence reproduced collisions in BALANCED; full reload sequence was collision-free",
+    "smoke_4": "PASSED: persistent bound program, exact readback, full reload per branch, no collisions, exact references and six mode trajectories",
+    "condition_smoke": "PASSED on additional development seed index2: six scenarios x two horizons, queue production and csc_sync; integration check only, not model fitting",
+    "calibration": "Two development seeds only, moderate/asymmetric, 20/40s; selected predefined candidate 1.2 vehicle/s by aggregate queue MAE",
+    "unit_gate": "9 adapter/analysis tests passed in 0.092s; earlier core regression 10 passed in 3.546s; no O4 repetition"
+  },
+  "limitations": [
+    "Development failures are preserved, not confirmatory scientific outcomes.",
+    "This is cooperative application authority, not a hostile Python sandbox.",
+    "No physical traffic, learning or policy promotion."
+  ],
+  "next_actions": [
+    "Run the already source-frozen held-out campaign once and analyze without retuning."
+  ],
+  "frozen_protocol_sha256": "32b778e06444708eb6abcda9039a290b87fbba2e318bafaf221c2ee0af2662d1",
+  "created_at": "2026-11-11T08:01:05.896802+00:00"
+}

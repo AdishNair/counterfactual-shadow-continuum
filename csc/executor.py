@@ -3,6 +3,7 @@ from collections import deque
 from concurrent.futures import Future
 import threading
 import time
+import math
 
 
 class ExecutorCapacityError(RuntimeError):
@@ -14,7 +15,10 @@ class ExecutorCapacityError(RuntimeError):
 
 
 class BoundedExecutor:
-    def __init__(self, max_workers, capacity, byte_capacity=None):
+    def __init__(self, max_workers, capacity, byte_capacity=None, order="fifo"):
+        if order not in ("fifo", "edf"):
+            raise ValueError("unsupported executor order")
+        self.order = order
         self.capacity = capacity
         self.byte_capacity = byte_capacity if byte_capacity is not None else 2**63 - 1
         self.condition = threading.Condition()
@@ -56,7 +60,9 @@ class BoundedExecutor:
                     "physical_byte_rejections": self.byte_rejections,
                     "physical_closed_rejections": self.closed_rejections}
 
-    def submit(self, function, *args, _resident_bytes=0, **kwargs):
+    def submit(self, function, *args, _resident_bytes=0, _deadline=None, **kwargs):
+        if _deadline is not None and (type(_deadline) not in (int, float) or not math.isfinite(_deadline) or _deadline < 0):
+            raise ValueError("invalid task deadline")
         if type(_resident_bytes) is not int or _resident_bytes < 0:
             raise ValueError("resident byte estimate must be a nonnegative integer")
         with self.condition:
@@ -70,6 +76,7 @@ class BoundedExecutor:
                 self.byte_rejections += 1
                 raise ExecutorCapacityError("physical_byte_capacity")
             future = Future()
+            future._csc_deadline = float("inf") if _deadline is None else _deadline
             self.items.append((future, function, args, kwargs, _resident_bytes))
             self.inflight += 1
             self.inflight_bytes += _resident_bytes
@@ -87,7 +94,12 @@ class BoundedExecutor:
                 self.condition.wait_for(lambda: self.items or self.closed)
                 if not self.items:
                     return
-                future, function, args, kwargs, resident_bytes = self.items.popleft()
+                if self.order == "edf":
+                    index = min(range(len(self.items)), key=lambda i: self.items[i][0]._csc_deadline)
+                    future, function, args, kwargs, resident_bytes = self.items[index]
+                    del self.items[index]
+                else:
+                    future, function, args, kwargs, resident_bytes = self.items.popleft()
                 self.running += 1
                 self.running_bytes += resident_bytes
             try:
